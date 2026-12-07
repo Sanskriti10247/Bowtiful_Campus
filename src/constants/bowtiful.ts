@@ -1,0 +1,17 @@
+// Bowtiful Campus colour palette: soft pinks, a bright bow red and pastel accents.
+export const Bow = {
+  background: '#FFF5F8',
+  card: '#FFFFFF',
+  blush: '#FFE3EC',
+  pink: '#FFC2D4',
+  pinkDeep: '#FF8FAB',
+  red: '#E83A5F',
+  ink: '#4A2C3A',
+  inkSoft: '#8C6B7A',
+  border: '#FBD3DF',
+  mint: '#D5F5E8',
+  lavender: '#EAE2FD',
+  butter: '#FFF1C7',
+  sky: '#DCEEFF',
+  peach: '#FFE1D2',
+};
