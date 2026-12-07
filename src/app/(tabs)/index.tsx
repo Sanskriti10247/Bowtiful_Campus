@@ -1,13 +1,25 @@
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import CategoryCard from '@/components/CategoryCard';
 import { Bow } from '@/constants/bowtiful';
+import { categories, type Category } from '@/data/categories';
+import { showAlert } from '@/utils/showAlert';
 
 export default function HomeScreen() {
+  // Controlled search input
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const handleCategoryPress = (category: Category) => {
+    showAlert(category.name, `Cute ${category.name} picks are on their way!`);
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       {/* HEADER */}
       <View style={styles.header}>
+
         <View style={styles.topRow}>
           <Text style={styles.logo}>🎀</Text>
 
@@ -36,8 +48,23 @@ export default function HomeScreen() {
             style={styles.searchInput}
             placeholder="Search pens, snacks, bottles..."
             placeholderTextColor={Bow.inkSoft}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="search"
             accessibilityLabel="Search campus essentials"
           />
+          {searchQuery.length > 0 && (
+            <Pressable
+              onPress={() => setSearchQuery('')}
+              style={styles.clearButton}
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+            >
+              <Text style={styles.clearText}>✕</Text>
+            </Pressable>
+          )}
         </View>
       </View>
 
@@ -45,7 +72,16 @@ export default function HomeScreen() {
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
+        {searchQuery.trim().length > 0 && (
+          <View style={styles.searchPreview}>
+            <Text style={styles.searchPreviewText}>
+              Searching for: <Text style={styles.searchPreviewQuery}>{searchQuery.trim()}</Text> ✨
+            </Text>
+          </View>
+        )}
+
         {/* PROMO BANNER */}
         <View style={styles.banner}>
           <View style={styles.bannerTextBox}>
@@ -60,9 +96,16 @@ export default function HomeScreen() {
         <View style={styles.categorySection}>
           <Text style={styles.sectionTitle}>Shop by Category</Text>
           <Text style={styles.sectionIntro}>
-            From pretty pens to cozy room bits, everything you need for campus life in one cute
-            little store ♡
+            From pretty pens to cozy room bits, tap a shelf to peek inside ♡
           </Text>
+
+          <View style={styles.categoryGrid}>
+            {categories.map((category) => (
+              <View key={category.id} style={styles.categoryWrapper}>
+                <CategoryCard category={category} onPress={handleCategoryPress} />
+              </View>
+            ))}
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -164,6 +207,20 @@ const styles = StyleSheet.create({
     color: Bow.ink,
     paddingVertical: 0,
   },
+  clearButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: Bow.blush,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 6,
+  },
+  clearText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: Bow.red,
+  },
 
   // SCROLL CONTENT
   scrollView: {
@@ -173,6 +230,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 110,
+  },
+  searchPreview: {
+    backgroundColor: Bow.blush,
+    borderRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginBottom: 14,
+  },
+  searchPreviewText: {
+    fontSize: 14,
+    color: Bow.ink,
+  },
+  searchPreviewQuery: {
+    fontWeight: '800',
+    color: Bow.red,
   },
 
   // BANNER
@@ -222,6 +294,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Bow.inkSoft,
     marginTop: 4,
+    marginBottom: 18,
     lineHeight: 20,
+  },
+  categoryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -7,
+    rowGap: 18,
+  },
+  categoryWrapper: {
+    width: '33.3333%',
+    paddingHorizontal: 7,
   },
 });

@@ -15,3 +15,6 @@ export const Bow = {
   sky: '#DCEEFF',
   peach: '#FFE1D2',
 };
+
+// Base URL for the cute 3D emoji pictures used as product photos.
+export const EMOJI_CDN = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets';
