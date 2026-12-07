@@ -1,18 +1,23 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 
 import CategoryCard from '@/components/CategoryCard';
 import { Bow } from '@/constants/bowtiful';
 import { categories, type Category } from '@/data/categories';
-import { showAlert } from '@/utils/showAlert';
 
 export default function HomeScreen() {
+  const router = useRouter();
+
   // Controlled search input
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleCategoryPress = (category: Category) => {
-    showAlert(category.name, `Cute ${category.name} picks are on their way!`);
+    router.push({
+      pathname: '/category/[id]',
+      params: { id: category.id },
+    });
   };
 
   return (
