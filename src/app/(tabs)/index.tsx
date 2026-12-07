@@ -4,6 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
 import CategoryCard from '@/components/CategoryCard';
+import FloatingHearts from '@/components/cute/FloatingHearts';
+import PopIn from '@/components/cute/PopIn';
+import WiggleBow from '@/components/cute/WiggleBow';
 import { Bow } from '@/constants/bowtiful';
 import { categories, type Category } from '@/data/categories';
 
@@ -24,9 +27,10 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       {/* HEADER */}
       <View style={styles.header}>
+        <FloatingHearts />
 
         <View style={styles.topRow}>
-          <Text style={styles.logo}>🎀</Text>
+          <WiggleBow size={46} />
 
           <View style={styles.brandContainer}>
             <Text style={styles.brand}>Bowtiful Campus</Text>
@@ -88,14 +92,14 @@ export default function HomeScreen() {
         )}
 
         {/* PROMO BANNER */}
-        <View style={styles.banner}>
+        <PopIn style={styles.banner}>
           <View style={styles.bannerTextBox}>
             <Text style={styles.bannerKicker}>NEW SEMESTER DROP</Text>
             <Text style={styles.bannerTitle}>Bow-nanza Week</Text>
             <Text style={styles.bannerText}>Pastel picks to make every lecture a little sweeter.</Text>
           </View>
           <Text style={styles.bannerEmoji}>🎀</Text>
-        </View>
+        </PopIn>
 
         {/* CATEGORIES */}
         <View style={styles.categorySection}>
@@ -105,10 +109,10 @@ export default function HomeScreen() {
           </Text>
 
           <View style={styles.categoryGrid}>
-            {categories.map((category) => (
-              <View key={category.id} style={styles.categoryWrapper}>
+            {categories.map((category, index) => (
+              <PopIn key={category.id} delay={index * 90} style={styles.categoryWrapper}>
                 <CategoryCard category={category} onPress={handleCategoryPress} />
-              </View>
+              </PopIn>
             ))}
           </View>
         </View>
@@ -131,13 +135,11 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
+    overflow: 'hidden',
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  logo: {
-    fontSize: 38,
   },
   brandContainer: {
     flex: 1,

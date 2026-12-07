@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, Platform, StyleSheet, Text, View } from 'react-native';
 
+import SquishyPressable from '@/components/cute/SquishyPressable';
 import { Bow } from '@/constants/bowtiful';
 import type { Product } from '@/data/products';
 
@@ -11,6 +12,21 @@ type ProductCardProps = {
 
 export default function ProductCard({ product, onAdd }: ProductCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
+  // Drives the little heart that floats up from the ADD button.
+  const [heart] = useState(() => new Animated.Value(0));
+
+  const handleAdd = () => {
+    heart.setValue(0);
+    Animated.timing(heart, {
+      toValue: 1,
+      duration: 700,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start(() => onAdd(product));
+  };
+
+  const heartRise = heart.interpolate({ inputRange: [0, 1], outputRange: [0, -46] });
+  const heartScale = heart.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.4, 1.3, 1] });
+  const heartOpacity = heart.interpolate({ inputRange: [0, 0.1, 0.8, 1], outputRange: [0, 1, 1, 0] });
 
   return (
     <View style={styles.card}>
@@ -37,14 +53,27 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
       <View style={styles.bottomRow}>
         <Text style={styles.price}>₹{product.price}</Text>
 
-        <Pressable
-          style={styles.addButton}
-          onPress={() => onAdd(product)}
-          accessibilityRole="button"
-          accessibilityLabel={`Add ${product.name} to cart`}
-        >
-          <Text style={styles.addButtonText}>ADD</Text>
-        </Pressable>
+        <View>
+          <Animated.Text
+            pointerEvents="none"
+            style={[
+              styles.heart,
+              { opacity: heartOpacity, transform: [{ translateY: heartRise }, { scale: heartScale }] },
+            ]}
+          >
+            💖
+          </Animated.Text>
+
+          <SquishyPressable
+            style={styles.addButton}
+            squish={0.85}
+            onPress={handleAdd}
+            accessibilityRole="button"
+            accessibilityLabel={`Add ${product.name} to cart`}
+          >
+            <Text style={styles.addButtonText}>ADD</Text>
+          </SquishyPressable>
+        </View>
       </View>
     </View>
   );
@@ -114,5 +143,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: 1,
+  },
+  heart: {
+    position: 'absolute',
+    alignSelf: 'center',
+    top: 0,
+    fontSize: 18,
   },
 });

@@ -1,8 +1,9 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
+import PopIn from '@/components/cute/PopIn';
 import { Bow, EMOJI_CDN } from '@/constants/bowtiful';
 import { categories } from '@/data/categories';
 import { products, type Product } from '@/data/products';
@@ -20,16 +21,19 @@ export default function CategoryScreen() {
     showAlert('Cart coming soon 🎀', `${product.name} will be ready to add once the cart opens!`);
   };
 
+  // Invalid ID: a different screen from the "empty shelf" message below.
   if (!category) {
     return (
       <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
         <Stack.Screen options={{ title: 'Category' }} />
         <View style={styles.notFound}>
-          <Image
-            source={{ uri: `${EMOJI_CDN}/Magnifying%20glass%20tilted%20left/3D/magnifying_glass_tilted_left_3d.png` }}
-            style={styles.notFoundImage}
-            accessibilityLabel="Magnifying glass"
-          />
+          <PopIn>
+            <Image
+              source={{ uri: `${EMOJI_CDN}/Magnifying%20glass%20tilted%20left/3D/magnifying_glass_tilted_left_3d.png` }}
+              style={styles.notFoundImage}
+              accessibilityLabel="Magnifying glass"
+            />
+          </PopIn>
           <Text style={styles.notFoundTitle}>Category not found</Text>
           <Text style={styles.notFoundText}>
             We looked under every bow, but there’s no shelf with ID “{id ?? 'unknown'}”.
@@ -51,23 +55,47 @@ export default function CategoryScreen() {
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
 
-      <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
-        <View style={[styles.header, { backgroundColor: category.color }]}>
-          <Image source={{ uri: category.image }} style={styles.headerImage} accessibilityLabel={category.name} />
-          <View style={styles.headerText}>
-            <Text style={styles.heading}>{category.name}</Text>
-            <Text style={styles.count}>{categoryProducts.length} cute finds 🎀</Text>
-          </View>
-        </View>
-
-        <View style={styles.grid}>
-          {categoryProducts.map((product) => (
-            <View key={product.id} style={styles.productWrapper}>
-              <ProductCard product={product} onAdd={handleAdd} />
+      <FlatList
+        data={categoryProducts}
+        keyExtractor={(item) => item.id}
+        numColumns={2}
+        columnWrapperStyle={styles.row}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <PopIn style={[styles.header, { backgroundColor: category.color }]}>
+            <Image
+              source={{ uri: category.image }}
+              style={styles.headerImage}
+              accessibilityLabel={category.name}
+            />
+            <View style={styles.headerText}>
+              <Text style={styles.heading}>{category.name}</Text>
+              <Text style={styles.count}>
+                {categoryProducts.length} cute {categoryProducts.length === 1 ? 'find' : 'finds'} 🎀
+              </Text>
             </View>
-          ))}
-        </View>
-      </ScrollView>
+          </PopIn>
+        }
+        renderItem={({ item, index }) => (
+          <PopIn delay={index * 80} style={styles.productWrapper}>
+            <ProductCard product={item} onAdd={handleAdd} />
+          </PopIn>
+        )}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Image
+              source={{ uri: `${EMOJI_CDN}/Sleeping%20face/3D/sleeping_face_3d.png` }}
+              style={styles.emptyImage}
+              accessibilityLabel="Sleeping face"
+            />
+            <Text style={styles.emptyTitle}>This shelf is napping</Text>
+            <Text style={styles.emptyText}>
+              No products in {category.name} yet. We’re restocking with extra love, so check back soon!
+            </Text>
+          </View>
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -114,14 +142,36 @@ const styles = StyleSheet.create({
   },
 
   // GRID
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  row: {
     justifyContent: 'space-between',
-    rowGap: 14,
+    marginBottom: 14,
   },
   productWrapper: {
     width: '48%',
+  },
+
+  // EMPTY CATEGORY
+  empty: {
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 40,
+  },
+  emptyImage: {
+    width: 96,
+    height: 96,
+  },
+  emptyTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: Bow.ink,
+    marginTop: 14,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: Bow.inkSoft,
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 20,
   },
 
   // INVALID CATEGORY

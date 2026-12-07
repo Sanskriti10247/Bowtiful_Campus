@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
+import SquishyPressable from '@/components/cute/SquishyPressable';
 import { Bow } from '@/constants/bowtiful';
 import type { Category } from '@/data/categories';
 
@@ -14,7 +15,7 @@ export default function CategoryCard({ category, onPress }: CategoryCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
-    <Pressable
+    <SquishyPressable
       style={styles.card}
       onPress={() => onPress(category)}
       accessibilityRole="button"
@@ -38,7 +39,7 @@ export default function CategoryCard({ category, onPress }: CategoryCardProps) {
       <Text style={styles.name} numberOfLines={2}>
         {category.name}
       </Text>
-    </Pressable>
+    </SquishyPressable>
   );
 }
 

@@ -2,11 +2,107 @@
 
 **Cute essentials for your next class.**
 
-A pastel, bow-themed campus essentials browsing app built with Expo, React Native and TypeScript.
+A pastel, bow-themed campus essentials browsing app built with Expo, React Native, TypeScript and Expo Router.
+CampusStore project (Assignments 1–5).
+
+**Student:** Sanskriti · 24BCS10247
+
+| Home | Category | Empty shelf | Not found | Explore |
+| --- | --- | --- | --- | --- |
+| ![Home](docs/screenshots/home.png) | ![Category](docs/screenshots/category.png) | ![Empty](docs/screenshots/empty-category.png) | ![Not found](docs/screenshots/not-found.png) | ![Explore](docs/screenshots/explore.png) |
 
 ## Run it
 
 ```bash
 npm install
-npx expo start
+npx expo start        # scan the QR code with Expo Go, or press a (Android) / i (iOS) / w (web)
 ```
+
+## Navigation flow
+
+```text
+Root Stack (src/app/_layout.tsx)
+├── (tabs)  ── Tabs (src/app/(tabs)/_layout.tsx)
+│   ├── Home     /          search + "Shop by Category" grid
+│   └── Explore  /explore   all shelves with item counts + study tips
+└── category/[id]           one dynamic screen for every category
+        ├── valid id, has products → 2-column FlatList of ProductCards
+        ├── valid id, 0 products   → ListEmptyComponent ("This shelf is napping")
+        └── unknown id (e.g. 999)  → "Category not found" view + back button
+```
+
+Tapping a category card calls `router.push({ pathname: '/category/[id]', params: { id } })`.
+The category screen reads `id` with `useLocalSearchParams`, uses `find` for the category and `filter` for its products.
+
+## Folder tree
+
+```text
+src/
+  app/
+    _layout.tsx            root Stack (pink header)
+    (tabs)/
+      _layout.tsx          tab navigator
+      index.tsx            Home
+      explore.tsx          Explore
+    category/
+      [id].tsx             dynamic category screen
+  components/
+    CategoryCard.tsx       reusable category tile (category + onPress)
+    ProductCard.tsx        reusable product card (product + onAdd)
+    app-tabs.tsx           native tabs (phone)
+    app-tabs.web.tsx       pill tab bar (web)
+    cute/                  extra animations (core Animated API only)
+      PopIn.tsx            staggered bounce-in
+      SquishyPressable.tsx jelly press effect
+      WiggleBow.tsx        wiggling bow logo
+      FloatingHearts.tsx   hearts drifting up in the header
+  constants/
+    bowtiful.ts            colour palette + image CDN
+  data/
+    categories.ts          Category type + 6 categories
+    products.ts            Product type + 24 products
+  utils/
+    showAlert.ts           Alert.alert on phone, window.alert on web
+```
+
+## TypeScript models
+
+```ts
+export type Category = {
+  id: string;
+  name: string;
+  image: string;
+  color: string; // pastel tile colour
+};
+
+export type Product = {
+  id: string;
+  categoryId: string; // must match a Category.id
+  name: string;
+  price: number;      // numeric; "₹" is added in the UI
+  quantity: string;
+  image: string;
+};
+```
+
+Categories: Pretty Pens · Sweet Treats · Desk Cuties · Sip & Carry · Cozy Room · Gift Corner (intentionally empty).
+
+## Test scenarios
+
+| # | Steps | Expected |
+| --- | --- | --- |
+| 1 | Open app | Header (name, tagline, campus location), search bar, banner and 6 category tiles |
+| 2 | Type "gel pen" | ✕ clear button and "Searching for: gel pen" appear (no filtering yet) |
+| 3 | Tap ✕ | Input clears, preview and ✕ disappear |
+| 4 | Tap each category | Opens `/category/<id>` with the right title and only that category's products |
+| 5 | Tap ADD on a product | Alert: "Cart coming soon 🎀 – <product name> will be ready…" (no cart state) |
+| 6 | Open Gift Corner | Header shows "0 cute finds" + "This shelf is napping" empty message |
+| 7 | Open `/category/999` | Different "Category not found" screen; button returns Home |
+| 8 | Back button / Explore tab | Back returns Home; tabs switch between Home and Explore |
+| 9 | Offline / broken image | Card shows a 🎀 fallback instead of a blank box |
+
+## Notes
+
+- All data is local (`src/data`). No backend, cart, Context or storage, as per the brief.
+- Product pictures are Microsoft Fluent 3D emoji served from jsDelivr (MIT licensed).
+- Animations are an optional extra and use only React Native's built-in `Animated` API, no extra libraries.
