@@ -88,9 +88,10 @@ export default function HomeScreen() {
           </View>
 
           <Pressable
-            onPress={() => router.push('/signup')}
+            // Profile checks the session itself and sends guests on to /signup.
+            onPress={() => router.push('/profile')}
             accessibilityRole="button"
-            accessibilityLabel="Account: sign up or sign in"
+            accessibilityLabel="Account"
             hitSlop={6}
             style={({ pressed }) => [styles.profileIcon, pressed && { opacity: 0.7 }]}
           >

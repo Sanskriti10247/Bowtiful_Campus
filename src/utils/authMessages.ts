@@ -23,9 +23,13 @@ const BY_CODE: Record<string, string> = {
   signup_disabled: 'New accounts are switched off right now.',
 };
 
+// supabase-js reports "no connection" as AuthRetryableFetchError (status 0) instead of throwing.
+export function isNetworkAuthError(error: AuthErrorLike): boolean {
+  return error.name === 'AuthRetryableFetchError' || error.status === 0;
+}
+
 export function friendlyAuthError(error: AuthErrorLike): string {
-  // supabase-js reports "no connection" as AuthRetryableFetchError (status 0) instead of throwing.
-  if (error.name === 'AuthRetryableFetchError' || error.status === 0) return NETWORK_MESSAGE;
+  if (isNetworkAuthError(error)) return NETWORK_MESSAGE;
 
   if (error.code && BY_CODE[error.code]) return BY_CODE[error.code];
 

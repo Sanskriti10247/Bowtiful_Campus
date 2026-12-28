@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 
 import { GENERIC_MESSAGE, NETWORK_MESSAGE, friendlyAuthError } from '../src/utils/authMessages.ts';
 import { validateAuthForm } from '../src/utils/authValidation.ts';
+import { DATE_FALLBACK, NAME_FALLBACK, toProfileDisplay } from '../src/utils/profileDisplay.ts';
 
 const good = { fullName: 'Test Student', email: 'test.student@example.com', password: 'bowtiful8', confirmPassword: 'bowtiful8' };
 let passed = 0;
@@ -46,5 +47,22 @@ check('user_already_exists → suggest signing in', () =>
   assert.match(friendlyAuthError({ code: 'user_already_exists', status: 422 }), /already exists/));
 check('HTML gateway page is never shown', () =>
   assert.equal(friendlyAuthError({ status: 502, message: '<html><body>Bad gateway</body></html>' }), GENERIC_MESSAGE));
+
+check('profile: name, initials and date from a full user', () => {
+  const d = toProfileDisplay({ email: 'test.student@example.com', created_at: '2026-12-28T16:11:00Z', user_metadata: { full_name: '  Test   Student ' } });
+  assert.deepEqual([d.name, d.initials, d.joined, d.hasName], ['Test Student', 'TS', '28 Dec 2026', true]);
+});
+check('profile: missing name falls back safely; initial from email', () => {
+  const d = toProfileDisplay({ email: 'zoe@example.com', created_at: '2026-12-28T16:11:00Z', user_metadata: {} });
+  assert.deepEqual([d.name, d.initials, d.hasName], [NAME_FALLBACK, 'Z', false]);
+});
+check('profile: non-text name and bad date fall back', () => {
+  const d = toProfileDisplay({ email: 'a@example.com', created_at: 'not-a-date', user_metadata: { full_name: 42 } });
+  assert.deepEqual([d.name, d.joined], [NAME_FALLBACK, DATE_FALLBACK]);
+});
+check('profile: no metadata, no email, no date', () => {
+  const d = toProfileDisplay({ email: null, created_at: null, user_metadata: null });
+  assert.deepEqual([d.name, d.initials, d.joined], [NAME_FALLBACK, '🎀', DATE_FALLBACK]);
+});
 
 console.log(`\n${passed} checks passed`);

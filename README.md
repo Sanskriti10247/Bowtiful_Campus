@@ -158,6 +158,7 @@ src/
     formatPrice.ts        ₹ formatting (shelf price vs bag amounts)
     authValidation.ts     account form rules
     authMessages.ts       friendly Auth error text
+    profileDisplay.ts     profile name/initials/date fallbacks
 ```
 
 ## TypeScript models
@@ -264,8 +265,10 @@ Regression matrix (20 checks, all passing) and the bug fix are in `docs/evidence
 - Create account calls `supabase.auth.signUp({ email, password, options: { data: { full_name } } })`; Sign in calls `supabase.auth.signInWithPassword`. Passwords go only to Supabase Auth, never into our own tables.
 - While a request is running the button shows a spinner, inputs are locked, and a ref blocks repeat taps (one request even with rapid presses). Errors are short and friendly (`src/utils/authMessages.ts`): wrong password, existing account, offline, and so on.
 - Only a response with a real **session** opens `/profile` (`router.replace`). If signup returns a user but no session (email confirmation on), the app says to confirm the email and grants no access.
+- **Profile** (`/profile`, opened from the 🌸 icon): `getSession()` first; no session → `router.replace('/signup')`. With a session, `getUser()` asks the server for the confirmed user, and the screen shows name (`user_metadata.full_name`, display only), email, initials and joined date, with safe fallbacks. Offline shows Retry; a rejected session shows Sign in; nothing private shows while checking or after a failure.
+- Route guards are for the user's experience. Data protection is the database grants and RLS (see Security model).
 - Dev project: email confirmation is **off** so signups get a session straight away (classroom only; never on production).
-- Evidence: `docs/evidence/a16-account-form.md`, `docs/evidence/a17-supabase-auth.md`.
+- Evidence: `docs/evidence/a16-account-form.md`, `a17-supabase-auth.md`, `a18-protected-profile.md`.
 
 ## Known limitations
 
