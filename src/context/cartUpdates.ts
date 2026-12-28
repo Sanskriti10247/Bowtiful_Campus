@@ -23,6 +23,11 @@ export function decrementItem(items: CartItem[], productId: string): CartItem[] 
     .filter((item) => item.count > 0);
 }
 
+// Drops the whole row for one product, whatever its count. Other rows are untouched.
+export function removeItem(items: CartItem[], productId: string): CartItem[] {
+  return items.filter((item) => item.product.id !== productId);
+}
+
 // Totals are always worked out from the bag itself, never stored separately.
 // 2 × ₹50 notebooks + 1 × ₹30 pen → { totalItems: 3, totalAmount: 130 }
 export function getTotals(items: CartItem[]) {

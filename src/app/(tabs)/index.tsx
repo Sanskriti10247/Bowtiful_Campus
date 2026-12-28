@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,10 +13,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
 import CategoryCard from '@/components/CategoryCard';
+import FloatingCartBar, { CART_BAR_SPACE } from '@/components/FloatingCartBar';
 import FloatingHearts from '@/components/cute/FloatingHearts';
 import PopIn from '@/components/cute/PopIn';
 import WiggleBow from '@/components/cute/WiggleBow';
-import { Bow } from '@/constants/bowtiful';
+import { Bow, WEB_TAB_BAR_SPACE } from '@/constants/bowtiful';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import { supabase } from '../../../utils/supabase';
 
@@ -58,6 +61,9 @@ export default function HomeScreen() {
       active = false;
     };
   }, []);
+
+  const { totalItems } = useCart();
+  const tabBarSpace = Platform.OS === 'web' ? WEB_TAB_BAR_SPACE : 0;
 
   const handleCategoryPress = (category: Category) => {
     router.push({
@@ -122,7 +128,11 @@ export default function HomeScreen() {
 
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          // when the cart bar shows, add its height so the last tiles stay reachable
+          totalItems > 0 && { paddingBottom: styles.scrollContent.paddingBottom + CART_BAR_SPACE },
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -181,6 +191,8 @@ export default function HomeScreen() {
           </View>
         </View>
       </ScrollView>
+
+      <FloatingCartBar bottomOffset={tabBarSpace} />
     </SafeAreaView>
   );
 }

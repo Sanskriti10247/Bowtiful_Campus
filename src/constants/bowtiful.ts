@@ -18,3 +18,7 @@ export const Bow = {
 
 // Base URL for the cute 3D emoji pictures used as product photos.
 export const EMOJI_CDN = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets';
+
+// Height of the floating web tab pill (app-tabs.web.tsx), so content can stay above it.
+// Phones use native tabs, which reserve their own space.
+export const WEB_TAB_BAR_SPACE = 64;

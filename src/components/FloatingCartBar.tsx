@@ -10,7 +10,12 @@ import { useCart } from '@/context/CartContext';
 // Space the bar takes up, so lists can pad their bottom and the last row isn't hidden.
 export const CART_BAR_SPACE = 96;
 
-export default function FloatingCartBar() {
+type FloatingCartBarProps = {
+  // extra lift, e.g. to sit above a bottom tab bar
+  bottomOffset?: number;
+};
+
+export default function FloatingCartBar({ bottomOffset = 0 }: FloatingCartBarProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { totalItems, totalAmount } = useCart();
@@ -21,7 +26,7 @@ export default function FloatingCartBar() {
   const itemsLabel = `${totalItems} ${totalItems === 1 ? 'item' : 'items'}`;
 
   return (
-    <View style={[styles.wrapper, { bottom: insets.bottom + 12 }]} pointerEvents="box-none">
+    <View style={[styles.wrapper, { bottom: insets.bottom + 12 + bottomOffset }]} pointerEvents="box-none">
       <PopIn>
         <SquishyPressable
           style={styles.bar}

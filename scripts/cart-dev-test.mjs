@@ -2,7 +2,7 @@
 // Run with: npm run test:cart   (Node 22.18+ runs the .ts file directly)
 import assert from 'node:assert/strict';
 
-import { addItem, decrementItem, getTotals } from '../src/context/cartUpdates.ts';
+import { addItem, decrementItem, getTotals, removeItem } from '../src/context/cartUpdates.ts';
 
 const notebook = { id: '17', name: 'Blossom Notebook', image: '', category_id: '7', quantity: 'A5', price: 50 };
 const pen = { id: '5', name: 'Bow Gel Pen Set', image: '', category_id: '5', quantity: 'Pack of 6', price: 30 };
@@ -72,6 +72,28 @@ check('one notebook fewer = 2 items, ₹80.00', () => {
 
 check('empty bag = 0 items, ₹0.00', () => {
   assert.deepEqual(getTotals([]), { totalItems: 0, totalAmount: 0 });
+});
+
+const pencil = { id: '6', name: 'Pastel Pencil Bundle', image: '', category_id: '5', quantity: 'Pack of 10', price: 80 };
+const eraser = { id: '7', name: 'Bow Eraser', image: '', category_id: '5', quantity: '1 piece', price: 25 };
+const sampleBag = () => {
+  let bag = addItem(addItem([], pencil), pencil);
+  for (let i = 0; i < 3; i += 1) bag = addItem(bag, eraser);
+  return bag;
+};
+
+check('₹80 × 2 and ₹25 × 3 = 5 units, 2 rows, ₹235.00', () => {
+  const bag = sampleBag();
+  const { totalItems, totalAmount } = getTotals(bag);
+  assert.equal(bag.length, 2);
+  assert.equal(totalItems, 5);
+  assert.equal(totalAmount.toFixed(2), '235.00');
+});
+
+check('remove the ₹80 row: ₹75.00 remains and the eraser row is untouched', () => {
+  const bag = removeItem(sampleBag(), pencil.id);
+  assert.deepEqual(bag.map((item) => [item.product.id, item.count]), [['7', 3]]);
+  assert.equal(getTotals(bag).totalAmount.toFixed(2), '75.00');
 });
 
 console.log(`\n${passed} checks passed`);

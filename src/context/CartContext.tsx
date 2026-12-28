@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import type { CartItem } from '@/types/cart';
-import { addItem, decrementItem, getTotals } from './cartUpdates';
+import { addItem, decrementItem, getTotals, removeItem } from './cartUpdates';
 import type { Product } from '@/types/product';
 
 type CartContextValue = {
@@ -10,6 +10,8 @@ type CartContextValue = {
   totalAmount: number; // sum of price × count
   addToCart: (product: Product) => void;
   decrementQuantity: (productId: string) => void;
+  removeFromCart: (productId: string) => void;
+  clearCart: () => void;
   getProductCount: (productId: string) => number;
 };
 
@@ -29,6 +31,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCartItems((prev) => decrementItem(prev, productId));
   };
 
+  const removeFromCart = (productId: string) => {
+    setCartItems((prev) => removeItem(prev, productId));
+  };
+
+  const clearCart = () => {
+    setCartItems([]);
+  };
+
   // Derived on every render from cartItems, so they can never disagree with the bag.
   const { totalItems, totalAmount } = getTotals(cartItems);
 
@@ -36,7 +46,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
     cartItems.find((item) => item.product.id === productId)?.count ?? 0;
 
   return (
-    <CartContext.Provider value={{ cartItems, totalItems, totalAmount, addToCart, decrementQuantity, getProductCount }}>
+    <CartContext.Provider value={{
+        cartItems,
+        totalItems,
+        totalAmount,
+        addToCart,
+        decrementQuantity,
+        removeFromCart,
+        clearCart,
+        getProductCount,
+      }}>
       {children}
     </CartContext.Provider>
   );

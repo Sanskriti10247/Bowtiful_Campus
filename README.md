@@ -136,18 +136,20 @@ src/
   components/
     CategoryCard.tsx      reusable category tile
     FloatingCartBar.tsx   bag summary bar → /cart
+    CartRow.tsx           one row on the cart screen
+    QuantityStepper.tsx   shared − n + control
     ProductCard.tsx       reusable product card
     app-tabs.tsx / app-tabs.web.tsx
     cute/                 animations (core Animated API)
   constants/bowtiful.ts   colour palette
   context/
     CartContext.tsx       shared in-memory bag (provider + useCart)
-    cartUpdates.ts        pure add/decrement/totals functions
+    cartUpdates.ts        pure add/decrement/remove/totals functions
   types/
     cart.ts               CartItem type
     category.ts           Category type
     product.ts            Product type
-  utils/showAlert.ts      Alert on phone, window.alert on web
+  utils/showAlert.ts      showAlert + confirmAction (phone Alert / web dialogs)
 ```
 
 ## TypeScript models
@@ -198,7 +200,9 @@ Full results: `docs/evidence/a10-live-catalogue.md`.
 - The update logic is in `src/context/cartUpdates.ts` as pure functions (bag in → new bag out). The provider calls them inside `setCartItems(prev => …)`, so rapid taps never lose a count. Run `npm run test:cart` to check them.
 - **ProductCard** reads its count from the context (no local count state): ADD when the count is 0, otherwise a **− n +** stepper with labels like "Remove one Blossom Notebook".
 - `totalItems` (sum of counts) and `totalAmount` (sum of price × count) are **derived** from `cartItems` on every render with `reduce` (see `getTotals`). They are never stored in their own state, so they can't fall out of step with the bag.
-- **FloatingCartBar** (on category screens) shows "N items · ₹X.XX" with `toFixed(2)`, is hidden when the bag is empty, and opens `/cart`. Lists get extra bottom padding (`CART_BAR_SPACE`) so the bar never covers the last row.
+- **FloatingCartBar** (Home and category screens) shows "N items · ₹X.XX" with `toFixed(2)`, is hidden when the bag is empty, and opens `/cart`. Screens add bottom padding (`CART_BAR_SPACE`) while it shows, and on web it sits above the tab pill, so it never covers the last item or the tabs.
+- `removeFromCart(id)` drops one product's row (`filter`); `clearCart()` empties the bag. Both live in the provider, so rows don't hold their own removal logic.
+- **Cart screen** (`/cart`): a FlatList keyed by product ID. Each `CartRow` shows image, name, pack size, unit price, a − n + stepper (the same `QuantityStepper` as the product cards), line total and a ✕ remove button. The footer shows the item count and total. **Clear bag** asks first (`Alert` buttons on phones, `window.confirm` on web). When the bag is empty, the screen shows a friendly message and a **Start Shopping** button instead of stale totals.
 
 ## Known limitations
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Animated, Image, Platform, StyleSheet, Text, View } from 'react-native';
 
 import SquishyPressable from '@/components/cute/SquishyPressable';
+import QuantityStepper from '@/components/QuantityStepper';
 import { Bow } from '@/constants/bowtiful';
 import { useCart } from '@/context/CartContext';
 import type { Product } from '@/types/product';
@@ -78,34 +79,12 @@ export default function ProductCard({ product }: ProductCardProps) {
               <Text style={styles.addButtonText}>ADD</Text>
             </SquishyPressable>
           ) : (
-            <View style={styles.stepper}>
-              <SquishyPressable
-                style={styles.stepButton}
-                squish={0.8}
-                onPress={() => decrementQuantity(product.id)}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove one ${product.name}`}
-                hitSlop={6}
-              >
-                <Text style={styles.stepButtonText}>−</Text>
-              </SquishyPressable>
-              <Text
-                style={styles.stepCount}
-                accessibilityLabel={`${countInBag} ${product.name} in bag`}
-              >
-                {countInBag}
-              </Text>
-              <SquishyPressable
-                style={styles.stepButton}
-                squish={0.8}
-                onPress={() => addToCart(product)}
-                accessibilityRole="button"
-                accessibilityLabel={`Add one more ${product.name}`}
-                hitSlop={6}
-              >
-                <Text style={styles.stepButtonText}>+</Text>
-              </SquishyPressable>
-            </View>
+            <QuantityStepper
+              count={countInBag}
+              productName={product.name}
+              onIncrement={() => addToCart(product)}
+              onDecrement={() => decrementQuantity(product.id)}
+            />
           )}
         </View>
       </View>
@@ -177,34 +156,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: 1,
-  },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Bow.red,
-    borderRadius: 999,
-    padding: 3,
-  },
-  stepButton: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  stepButtonText: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: Bow.red,
-    lineHeight: 18,
-  },
-  stepCount: {
-    minWidth: 22,
-    textAlign: 'center',
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#FFFFFF',
   },
   heart: {
     position: 'absolute',
