@@ -3,6 +3,7 @@ import { Animated, Image, Platform, StyleSheet, Text, View } from 'react-native'
 
 import SquishyPressable from '@/components/cute/SquishyPressable';
 import { Bow } from '@/constants/bowtiful';
+import { useCart } from '@/context/CartContext';
 import type { Product } from '@/types/product';
 
 type ProductCardProps = {
@@ -12,6 +13,8 @@ type ProductCardProps = {
 
 export default function ProductCard({ product, onAdd }: ProductCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
+  const { getProductCount } = useCart();
+  const countInBag = getProductCount(product.id);
   // Drives the little heart that floats up from the ADD button.
   const [heart] = useState(() => new Animated.Value(0));
 
@@ -48,7 +51,10 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
         {product.name}
       </Text>
 
-      <Text style={styles.quantity}>{product.quantity}</Text>
+      <Text style={styles.quantity}>
+        {product.quantity}
+        {countInBag > 0 && <Text style={styles.inBag}>  ·  {countInBag} in bag</Text>}
+      </Text>
 
       <View style={styles.bottomRow}>
         <Text style={styles.price}>₹{product.price}</Text>
@@ -120,6 +126,10 @@ const styles = StyleSheet.create({
     color: Bow.inkSoft,
     marginTop: 4,
     marginBottom: 10,
+  },
+  inBag: {
+    color: Bow.red,
+    fontWeight: '700',
   },
   bottomRow: {
     marginTop: 'auto',

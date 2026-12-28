@@ -2,10 +2,12 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { Bow } from '@/constants/bowtiful';
+import { CartProvider } from '@/context/CartContext';
 
 export default function RootLayout() {
   return (
-    <>
+    // One CartProvider above every route, so the bag survives navigation.
+    <CartProvider>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -19,6 +21,6 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="category/[id]" options={{ headerBackTitle: 'Home' }} />
       </Stack>
-    </>
+    </CartProvider>
   );
 }

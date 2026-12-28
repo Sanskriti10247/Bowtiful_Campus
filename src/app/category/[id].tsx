@@ -6,9 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import ProductCard from '@/components/ProductCard';
 import PopIn from '@/components/cute/PopIn';
 import { Bow, EMOJI_CDN } from '@/constants/bowtiful';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import type { Product } from '@/types/product';
-import { showAlert } from '@/utils/showAlert';
 import { supabase } from '../../../utils/supabase';
 
 const CONFIG_ERROR = 'Supabase is not configured. Add your project URL and publishable key to .env.';
@@ -32,6 +32,10 @@ export default function CategoryScreen() {
   const isValidId = /^\d+$/.test(id ?? '');
 
   const [result, setResult] = useState<LoadResult | null>(null);
+  const { cartItems, addToCart } = useCart();
+
+  // TEMPORARY (A11): visible bag count for testing until the floating cart bar exists.
+  const bagUnits = cartItems.reduce((sum, item) => sum + item.count, 0);
 
   useEffect(() => {
     if (!supabase || !isValidId) return;
@@ -95,10 +99,6 @@ export default function CategoryScreen() {
   if (gridItems.length % 2 !== 0) {
     gridItems.push({ key: 'empty-cell', product: null });
   }
-
-  const handleAdd = (product: Product) => {
-    showAlert('Cart coming soon 🎀', `${product.name} will be ready to add once the cart opens!`);
-  };
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -189,12 +189,16 @@ export default function CategoryScreen() {
               <Text style={styles.count}>
                 {categoryProducts.length} cute {categoryProducts.length === 1 ? 'find' : 'finds'} 🎀
               </Text>
+              <Text style={styles.bagTest} accessibilityLabel={`Bag has ${bagUnits} items in ${cartItems.length} rows`}>
+                🛍️ Bag: {bagUnits} {bagUnits === 1 ? 'item' : 'items'} · {cartItems.length}{' '}
+                {cartItems.length === 1 ? 'row' : 'rows'}
+              </Text>
             </View>
           </PopIn>
         }
         renderItem={({ item, index }) => (
           <PopIn delay={index * 80} style={styles.productWrapper}>
-            {item.product && <ProductCard product={item.product} onAdd={handleAdd} />}
+            {item.product && <ProductCard product={item.product} onAdd={addToCart} />}
           </PopIn>
         )}
         ListEmptyComponent={
@@ -254,6 +258,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: Bow.inkSoft,
+  },
+
+  bagTest: {
+    marginTop: 4,
+    fontSize: 13,
+    fontWeight: '700',
+    color: Bow.red,
   },
 
   // GRID

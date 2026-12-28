@@ -132,11 +132,14 @@ src/
     category/[id].tsx     live products for one category
   components/
     CategoryCard.tsx      reusable category tile
-    ProductCard.tsx       reusable product card (ADD = placeholder alert)
+    ProductCard.tsx       reusable product card
     app-tabs.tsx / app-tabs.web.tsx
     cute/                 animations (core Animated API)
   constants/bowtiful.ts   colour palette
+  context/
+    CartContext.tsx       shared in-memory bag (provider + useCart)
   types/
+    cart.ts               CartItem type
     category.ts           Category type
     product.ts            Product type
   utils/showAlert.ts      Alert on phone, window.alert on web
@@ -176,14 +179,22 @@ Full results: `docs/evidence/a10-live-catalogue.md`.
 | 6 | Product request fails | ✅ "Couldn’t load this shelf", distinct from not-found |
 | 7 | Change a price in Supabase, reopen | ✅ new price shown, no code change |
 | 8 | Insert a product in Supabase, reopen | ✅ appears, count goes up |
-| 9 | ADD | ✅ product-specific "Cart coming soon" alert only |
+| 9 | ADD (A10) | ✅ product-specific placeholder alert; replaced by a real add in A11 |
 | 10 | Home search preview, tabs, Back | ✅ still work |
+
+## Cart (in memory)
+
+- `src/context/CartContext.tsx` provides one shared bag to the whole app. `CartProvider` wraps the root Stack once in `src/app/_layout.tsx`, so moving between screens never resets it.
+- State: `cartItems: CartItem[]`, where `CartItem = { product, count }`. `count` is how many the shopper picked; `product.quantity` is the pack size ("500 ml"). They're different things.
+- `addToCart(product)` uses a functional `setCartItems(prev => …)`: `find` checks for an existing row, then `map` returns a new array with that row's count + 1, or a new row is appended. Old state is never mutated.
+- `getProductCount(id)` reads the count for one product. Rows are matched by product **ID**, never by name.
+- `useCart()` throws a clear error if used outside the provider.
 
 ## Known limitations
 
 - Product pictures are 3D emoji PNGs from a public CDN (Fluent Emoji, MIT). If that host is down or the phone is offline, cards show a 🎀 fallback instead.
 - When the network is down, supabase-js retries a failed read a few times before giving up, so the error screen appears after roughly 9 seconds (4 attempts were observed).
-- ADD is still a placeholder: there is no cart, login or saved data yet.
+- The cart lives in memory only, so a full reload or app restart empties it. There's no login or saved data yet.
 
 ## Notes
 
