@@ -122,8 +122,22 @@ category (1) ─────────< products (many)
 | `database/constraint-tests.sql` | Rolled-back tests for the constraints |
 | `database/seed.sql` | Seeds 6 categories and 23 products; safe to re-run (no duplicates) |
 | `database/queries.sql` | Filter, search, sort, JOIN, COUNT and a targeted UPDATE |
+| `database/permissions.sql` | Read-only grants + SELECT policies for `anon` and `authenticated` |
+| `database/verify-permissions.sql` | Shows RLS status, policies and effective privileges |
 
 Seeded catalogue: Pretty Pens (4), Sweet Treats (5), Desk Cuties (5 + 1 added by hand in Table Editor), Sip & Carry (4), Cozy Room (5), Gift Corner (0, intentionally empty).
+
+### Security model
+
+| Layer | Setting |
+| --- | --- |
+| Data API exposure | `public` schema served over REST |
+| Grants | `anon` and `authenticated`: **SELECT only** on `category` and `products` |
+| RLS | Everyone can read categories; products only where `is_available = true` |
+| Writes | No write grants or policies, so a guest PATCH/POST returns `401 permission denied` |
+
+The app only ever gets the project URL and the **publishable** key. The database password and secret/service_role key never go in the app, because they bypass these rules.
+API checks (Postman collection in `postman/`) and their results are in `docs/evidence/a8-api-security.md`.
 
 > The app still uses the local arrays in `src/data` at this stage.
 

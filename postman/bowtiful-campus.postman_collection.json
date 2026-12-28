@@ -1,0 +1,141 @@
+{
+  "info": {
+    "name": "Bowtiful Campus Data API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Read-only catalogue checks. Fill SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in a Postman environment. Never use a secret/service_role key here."
+  },
+  "variable": [
+    {
+      "key": "SUPABASE_URL",
+      "value": ""
+    },
+    {
+      "key": "SUPABASE_PUBLISHABLE_KEY",
+      "value": ""
+    },
+    {
+      "key": "CATEGORY_ID",
+      "value": ""
+    },
+    {
+      "key": "PRODUCT_ID",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "GET all categories",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/category?select=*&order=id"
+        }
+      }
+    },
+    {
+      "name": "GET all products",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=*&order=id"
+        }
+      }
+    },
+    {
+      "name": "GET products in one category",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=*&category_id=eq.{{CATEGORY_ID}}"
+        }
+      }
+    },
+    {
+      "name": "GET products under ₹100, cheapest first",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=*&price=lt.100&order=price.asc"
+        }
+      }
+    },
+    {
+      "name": "PATCH price no-op (expect 401 denied)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Prefer",
+            "value": "return=representation"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?id=eq.{{PRODUCT_ID}}"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": 59}"
+        }
+      }
+    },
+    {
+      "name": "POST new product (expect 401 denied)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_PUBLISHABLE_KEY}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Prefer",
+            "value": "return=representation"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Test Pen\", \"image\": \"https://example.com/x.png\", \"quantity\": \"1\", \"price\": 1, \"category_id\": 0}"
+        }
+      }
+    }
+  ]
+}
