@@ -87,13 +87,15 @@ export default function HomeScreen() {
             <Text style={styles.tagline}>Cute essentials for your next class</Text>
           </View>
 
-          {/* not a button yet, so screen readers skip it */}
-          <View
-            style={styles.profileIcon}
-            aria-hidden // RN maps this to the iOS/Android props and to aria-hidden on web
+          <Pressable
+            onPress={() => router.push('/signup')}
+            accessibilityRole="button"
+            accessibilityLabel="Account: sign up or sign in"
+            hitSlop={6}
+            style={({ pressed }) => [styles.profileIcon, pressed && { opacity: 0.7 }]}
           >
             <Text style={styles.profileEmoji}>🌸</Text>
-          </View>
+          </Pressable>
         </View>
 
         <View style={styles.locationRow}>

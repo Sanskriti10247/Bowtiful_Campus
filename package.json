@@ -41,7 +41,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test:cart": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/cart-dev-test.mjs"
+    "test:cart": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/cart-dev-test.mjs",
+    "test:auth-form": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/auth-validation-dev-test.mjs"
   },
   "private": true
 }

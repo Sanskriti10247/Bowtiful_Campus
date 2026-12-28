@@ -123,6 +123,7 @@ docs/screenshots/
 postman/                  Data API collection (blank variables)
 scripts/
   cart-dev-test.mjs       npm run test:cart
+  auth-validation-dev-test.mjs  npm run test:auth-form
 utils/
   supabase.ts             Supabase client (null if .env is missing)
 src/
@@ -133,8 +134,10 @@ src/
     (tabs)/explore.tsx    Explore: live shelves + counts
     category/[id].tsx     live products for one category
     cart.tsx              cart screen
+    signup.tsx            account form (create account / sign in)
   components/
     CategoryCard.tsx      reusable category tile
+    FormField.tsx         labelled input + error line
     FloatingCartBar.tsx   bag summary bar → /cart
     CartRow.tsx           one row on the cart screen
     QuantityStepper.tsx   shared − n + control
@@ -152,6 +155,7 @@ src/
   utils/
     showAlert.ts          showAlert + confirmAction (phone Alert / web dialogs)
     formatPrice.ts        ₹ formatting (shelf price vs bag amounts)
+    authValidation.ts     account form rules
 ```
 
 ## TypeScript models
@@ -247,6 +251,14 @@ The bag only lives in React state in memory. A full reload or cold restart start
 ### Shopping-flow tests
 
 Regression matrix (20 checks, all passing) and the bug fix are in `docs/evidence/a15-hardening.md`. Per-milestone evidence is in `docs/evidence/a11-…` to `a14-…`.
+
+## Account (signup / sign-in)
+
+- `/signup` is one screen with a **Create account / Sign in** switch, opened from the 🌸 icon on Home. The catalogue and bag still work without an account.
+- Controlled inputs: email keyboard, no auto-capitalisation on email/password, masked passwords, and the Return key moves to the next field. The form scrolls inside a `KeyboardAvoidingView`.
+- Rules in `src/utils/authValidation.ts`: required fields, a reasonable email format, at least 8 characters and a matching confirmation on signup. Name and email are trimmed; passwords are never changed. Errors appear under each field and are announced to screen readers.
+- Switching modes clears both password fields, errors and messages.
+- **Validation is not authentication.** At this stage a valid form only shows a local message and nobody is signed in. Tests: `npm run test:auth-form` and `docs/evidence/a16-account-form.md`.
 
 ## Known limitations
 
