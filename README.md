@@ -101,6 +101,28 @@ Categories: Pretty Pens · Sweet Treats · Desk Cuties · Sip & Carry · Cozy Ro
 | 8 | Back button / Explore tab | Back returns Home; tabs switch between Home and Explore |
 | 9 | Offline / broken image | Card shows a 🎀 fallback instead of a blank box |
 
+## Backend (Supabase)
+
+The catalogue is moving from local arrays to a Supabase (PostgreSQL) database.
+SQL scripts live in [`database/`](database), evidence in [`docs/evidence/`](docs/evidence).
+
+```text
+category (1) ─────────< products (many)
+  id  ◄──────────────── category_id
+```
+
+- **One-to-many:** every product has exactly one `category_id`; a category can have zero or more products.
+- The foreign key stops a product pointing at a category that doesn't exist, and `ON DELETE RESTRICT` stops deleting a category that still has products.
+- `price` is `numeric` with `CHECK (price >= 0)`; `quantity` is text because it is a pack size ("500 ml"), not a number to calculate with.
+- Row Level Security is enabled on both tables. There are no write policies.
+
+| Script | Purpose |
+| --- | --- |
+| `database/schema.sql` | Creates `category` and `products` (run once) |
+| `database/constraint-tests.sql` | Rolled-back tests for the constraints |
+
+> The app still uses the local arrays in `src/data` at this stage.
+
 ## Notes
 
 - All data is local (`src/data`). No backend, cart, Context or storage, as per the brief.
