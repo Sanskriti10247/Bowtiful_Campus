@@ -120,6 +120,10 @@ category (1) ─────────< products (many)
 | --- | --- |
 | `database/schema.sql` | Creates `category` and `products` (run once) |
 | `database/constraint-tests.sql` | Rolled-back tests for the constraints |
+| `database/seed.sql` | Seeds 6 categories and 23 products; safe to re-run (no duplicates) |
+| `database/queries.sql` | Filter, search, sort, JOIN, COUNT and a targeted UPDATE |
+
+Seeded catalogue: Pretty Pens (4), Sweet Treats (5), Desk Cuties (5 + 1 added by hand in Table Editor), Sip & Carry (4), Cozy Room (5), Gift Corner (0, intentionally empty).
 
 > The app still uses the local arrays in `src/data` at this stage.
 
