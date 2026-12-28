@@ -8,12 +8,12 @@ import type { Product } from '@/types/product';
 
 type ProductCardProps = {
   product: Product;
-  onAdd: (product: Product) => void;
 };
 
-export default function ProductCard({ product, onAdd }: ProductCardProps) {
+export default function ProductCard({ product }: ProductCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
-  const { getProductCount } = useCart();
+  // The count comes straight from the shared bag; the card keeps no count of its own.
+  const { addToCart, decrementQuantity, getProductCount } = useCart();
   const countInBag = getProductCount(product.id);
   // Drives the little heart that floats up from the ADD button.
   const [heart] = useState(() => new Animated.Value(0));
@@ -24,7 +24,7 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
       toValue: 1,
       duration: 700,
       useNativeDriver: Platform.OS !== 'web',
-    }).start(() => onAdd(product));
+    }).start(() => addToCart(product));
   };
 
   const heartRise = heart.interpolate({ inputRange: [0, 1], outputRange: [0, -46] });
@@ -51,10 +51,7 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
         {product.name}
       </Text>
 
-      <Text style={styles.quantity}>
-        {product.quantity}
-        {countInBag > 0 && <Text style={styles.inBag}>  ·  {countInBag} in bag</Text>}
-      </Text>
+      <Text style={styles.quantity}>{product.quantity}</Text>
 
       <View style={styles.bottomRow}>
         <Text style={styles.price}>₹{product.price}</Text>
@@ -70,15 +67,46 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
             💖
           </Animated.Text>
 
-          <SquishyPressable
-            style={styles.addButton}
-            squish={0.85}
-            onPress={handleAdd}
-            accessibilityRole="button"
-            accessibilityLabel={`Add ${product.name} to cart`}
-          >
-            <Text style={styles.addButtonText}>ADD</Text>
-          </SquishyPressable>
+          {countInBag === 0 ? (
+            <SquishyPressable
+              style={styles.addButton}
+              squish={0.85}
+              onPress={handleAdd}
+              accessibilityRole="button"
+              accessibilityLabel={`Add ${product.name} to cart`}
+            >
+              <Text style={styles.addButtonText}>ADD</Text>
+            </SquishyPressable>
+          ) : (
+            <View style={styles.stepper}>
+              <SquishyPressable
+                style={styles.stepButton}
+                squish={0.8}
+                onPress={() => decrementQuantity(product.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove one ${product.name}`}
+                hitSlop={6}
+              >
+                <Text style={styles.stepButtonText}>−</Text>
+              </SquishyPressable>
+              <Text
+                style={styles.stepCount}
+                accessibilityLabel={`${countInBag} ${product.name} in bag`}
+              >
+                {countInBag}
+              </Text>
+              <SquishyPressable
+                style={styles.stepButton}
+                squish={0.8}
+                onPress={() => addToCart(product)}
+                accessibilityRole="button"
+                accessibilityLabel={`Add one more ${product.name}`}
+                hitSlop={6}
+              >
+                <Text style={styles.stepButtonText}>+</Text>
+              </SquishyPressable>
+            </View>
+          )}
         </View>
       </View>
     </View>
@@ -127,10 +155,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 10,
   },
-  inBag: {
-    color: Bow.red,
-    fontWeight: '700',
-  },
   bottomRow: {
     marginTop: 'auto',
     flexDirection: 'row',
@@ -153,6 +177,34 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: 1,
+  },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Bow.red,
+    borderRadius: 999,
+    padding: 3,
+  },
+  stepButton: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  stepButtonText: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: Bow.red,
+    lineHeight: 18,
+  },
+  stepCount: {
+    minWidth: 22,
+    textAlign: 'center',
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
   heart: {
     position: 'absolute',

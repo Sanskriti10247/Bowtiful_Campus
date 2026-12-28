@@ -121,6 +121,8 @@ database/                 SQL: schema, seed, queries, permissions, tests
 docs/evidence/            observed test results per assignment
 docs/screenshots/
 postman/                  Data API collection (blank variables)
+scripts/
+  cart-dev-test.mjs       npm run test:cart
 utils/
   supabase.ts             Supabase client (null if .env is missing)
 src/
@@ -138,6 +140,7 @@ src/
   constants/bowtiful.ts   colour palette
   context/
     CartContext.tsx       shared in-memory bag (provider + useCart)
+    cartUpdates.ts        pure add/decrement functions
   types/
     cart.ts               CartItem type
     category.ts           Category type
@@ -189,6 +192,9 @@ Full results: `docs/evidence/a10-live-catalogue.md`.
 - `addToCart(product)` uses a functional `setCartItems(prev => …)`: `find` checks for an existing row, then `map` returns a new array with that row's count + 1, or a new row is appended. Old state is never mutated.
 - `getProductCount(id)` reads the count for one product. Rows are matched by product **ID**, never by name.
 - `useCart()` throws a clear error if used outside the provider.
+- `decrementQuantity(id)` lowers a row's count by 1 and **removes** the row when it reaches 0 (`map` then `filter`). An unknown ID returns the bag unchanged.
+- The update logic is in `src/context/cartUpdates.ts` as pure functions (bag in → new bag out). The provider calls them inside `setCartItems(prev => …)`, so rapid taps never lose a count. Run `npm run test:cart` to check them.
+- **ProductCard** reads its count from the context (no local count state): ADD when the count is 0, otherwise a **− n +** stepper with labels like "Remove one Blossom Notebook".
 
 ## Known limitations
 

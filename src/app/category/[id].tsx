@@ -32,7 +32,7 @@ export default function CategoryScreen() {
   const isValidId = /^\d+$/.test(id ?? '');
 
   const [result, setResult] = useState<LoadResult | null>(null);
-  const { cartItems, addToCart } = useCart();
+  const { cartItems } = useCart();
 
   // TEMPORARY (A11): visible bag count for testing until the floating cart bar exists.
   const bagUnits = cartItems.reduce((sum, item) => sum + item.count, 0);
@@ -198,7 +198,7 @@ export default function CategoryScreen() {
         }
         renderItem={({ item, index }) => (
           <PopIn delay={index * 80} style={styles.productWrapper}>
-            {item.product && <ProductCard product={item.product} onAdd={addToCart} />}
+            {item.product && <ProductCard product={item.product} />}
           </PopIn>
         )}
         ListEmptyComponent={
