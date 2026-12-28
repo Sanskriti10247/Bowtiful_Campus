@@ -1,13 +1,23 @@
+import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import PopIn from '@/components/cute/PopIn';
 import SquishyPressable from '@/components/cute/SquishyPressable';
 import { Bow } from '@/constants/bowtiful';
-import { categories } from '@/data/categories';
 import type { Category } from '@/types/category';
-import { products } from '@/data/products';
+import { supabase } from '../../../utils/supabase';
+
+const CONFIG_ERROR = 'Supabase is not configured. Add your project URL and publishable key to .env.';
+
+type ExploreData = {
+  categories: Category[];
+  // how many products each category has, by category ID
+  counts: Record<string, number>;
+  totalProducts: number;
+  error: string;
+};
 
 const CAMPUS_TIPS = [
   { emoji: '📚', text: 'Colour-code your notes: one pretty pen per subject.' },
@@ -17,6 +27,50 @@ const CAMPUS_TIPS = [
 
 export default function ExploreScreen() {
   const router = useRouter();
+  const [data, setData] = useState<ExploreData | null>(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+
+    async function load() {
+      const [categoryResult, productResult] = await Promise.all([
+        supabase!.from('category').select('id,name,image,color').order('id'),
+        supabase!.from('products').select('category_id'),
+      ]);
+      if (!active) return;
+
+      const failed = categoryResult.error ?? productResult.error;
+      if (failed) {
+        setData({ categories: [], counts: {}, totalProducts: 0, error: failed.message });
+        return;
+      }
+
+      const counts: Record<string, number> = {};
+      for (const row of productResult.data ?? []) {
+        const key = String(row.category_id);
+        counts[key] = (counts[key] ?? 0) + 1;
+      }
+      setData({
+        categories: (categoryResult.data ?? []).map((item) => ({ ...item, id: String(item.id) })),
+        counts,
+        totalProducts: productResult.data?.length ?? 0,
+        error: '',
+      });
+    }
+
+    load().catch((err: unknown) => {
+      if (active) setData({ categories: [], counts: {}, totalProducts: 0, error: String(err) });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const error = !supabase ? CONFIG_ERROR : (data?.error ?? '');
+  const loading = !!supabase && !data;
+  const categories = data?.categories ?? [];
 
   const openCategory = (category: Category) => {
     router.push({ pathname: '/category/[id]', params: { id: category.id } });
@@ -26,12 +80,28 @@ export default function ExploreScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>Explore ♡</Text>
-        <Text style={styles.subtitle}>
-          {categories.length} shelves · {products.length} cute campus essentials
-        </Text>
+        {!loading && !error && (
+          <Text style={styles.subtitle}>
+            {categories.length} shelves · {data?.totalProducts ?? 0} cute campus essentials
+          </Text>
+        )}
+
+        {loading && (
+          <View style={styles.stateBox}>
+            <ActivityIndicator color={Bow.red} />
+            <Text style={styles.stateText}>Counting cute things…</Text>
+          </View>
+        )}
+
+        {!!error && (
+          <View style={styles.stateBox}>
+            <Text style={styles.stateTitle}>Couldn’t load shelves</Text>
+            <Text style={styles.stateText}>{error}</Text>
+          </View>
+        )}
 
         {categories.map((category, index) => {
-          const count = products.filter((product) => product.categoryId === category.id).length;
+          const count = data?.counts[category.id] ?? 0;
           return (
             <PopIn key={category.id} delay={index * 70}>
               <SquishyPressable
@@ -77,6 +147,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 110,
+  },
+  stateBox: {
+    alignItems: 'center',
+    backgroundColor: Bow.blush,
+    borderRadius: 20,
+    padding: 18,
+    gap: 6,
+    marginVertical: 12,
+  },
+  stateTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: Bow.red,
+  },
+  stateText: {
+    fontSize: 14,
+    color: Bow.inkSoft,
+    textAlign: 'center',
+    lineHeight: 20,
   },
   title: {
     fontSize: 28,

@@ -3,7 +3,7 @@ import { Animated, Image, Platform, StyleSheet, Text, View } from 'react-native'
 
 import SquishyPressable from '@/components/cute/SquishyPressable';
 import { Bow } from '@/constants/bowtiful';
-import type { Product } from '@/data/products';
+import type { Product } from '@/types/product';
 
 type ProductCardProps = {
   product: Product;

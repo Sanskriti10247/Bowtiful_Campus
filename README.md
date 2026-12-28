@@ -2,154 +2,189 @@
 
 **Cute essentials for your next class.**
 
-A pastel, bow-themed campus essentials browsing app built with Expo, React Native, TypeScript and Expo Router.
-CampusStore project (Assignments 1–5).
+A pastel, bow-themed campus essentials app built with Expo, React Native, TypeScript and Expo Router,
+with a live catalogue from Supabase (PostgreSQL). CampusStore project.
 
 **Student:** Sanskriti · 24BCS10247
 
-| Home | Category | Empty shelf | Not found | Explore |
-| --- | --- | --- | --- | --- |
-| ![Home](docs/screenshots/home.png) | ![Category](docs/screenshots/category.png) | ![Empty](docs/screenshots/empty-category.png) | ![Not found](docs/screenshots/not-found.png) | ![Explore](docs/screenshots/explore.png) |
+| Home (live) | Category (odd count) | Empty shelf | Not found | Request failed | Explore |
+| --- | --- | --- | --- | --- | --- |
+| ![Home](docs/screenshots/a9-home-live.png) | ![Category](docs/screenshots/a10-category-odd.png) | ![Empty](docs/screenshots/a10-empty.png) | ![Not found](docs/screenshots/a10-not-found.png) | ![Error](docs/screenshots/a10-error.png) | ![Explore](docs/screenshots/a10-explore.png) |
 
-## Run it
+## Setup
 
-```bash
-npm install
-cp .env.example .env   # then fill in your own Supabase project URL and publishable key
-npx expo start -c        # scan the QR code with Expo Go, or press a (Android) / i (iOS) / w (web)
+You need Node.js and your **own** Supabase project.
+
+1. **Database**: in the Supabase SQL Editor run, in order:
+   1. `database/schema.sql`: tables, constraints, RLS
+   2. `database/seed.sql`: 6 categories, 23 products (safe to re-run)
+   3. `database/permissions.sql`: read-only grants and SELECT policies
+2. **Environment**: copy `.env.example` to `.env` and fill in your project's public values
+   (Project Settings → API Keys):
+
+   ```env
+   EXPO_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+   EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_...
+   ```
+
+3. **Run**:
+
+   ```bash
+   npm install
+   npx expo start -c   # scan with Expo Go, or press a (Android) / i (iOS) / w (web)
+   ```
+
+`.env` is git-ignored. Restart Metro with `-c` after changing it.
+
+## Architecture
+
+```text
+ Expo app (React Native)                          Supabase
+┌─────────────────────────────┐   HTTPS + apikey  ┌──────────────────────────┐
+│ Home        category list   │ ────────────────► │ Data API (PostgREST)     │
+│ Explore     shelves + counts│   publishable key │   grants: SELECT only    │
+│ category/[id] products grid │ ◄──────────────── │   RLS: read policies     │
+│      │                      │      JSON rows    │ PostgreSQL               │
+│ utils/supabase.ts (client)  │                   │   category ─< products   │
+└─────────────────────────────┘                   └──────────────────────────┘
 ```
 
-## Navigation flow
+### Navigation
 
 ```text
 Root Stack (src/app/_layout.tsx)
-├── (tabs)  ── Tabs (src/app/(tabs)/_layout.tsx)
-│   ├── Home     /          search + "Shop by Category" grid
-│   └── Explore  /explore   all shelves with item counts + study tips
+├── (tabs)
+│   ├── Home     /          live categories, search preview
+│   └── Explore  /explore   live shelves with product counts
 └── category/[id]           one dynamic screen for every category
-        ├── valid id, has products → 2-column FlatList of ProductCards
-        ├── valid id, 0 products   → ListEmptyComponent ("This shelf is napping")
-        └── unknown id (e.g. 999)  → "Category not found" view + back button
+        ├── loading               → spinner
+        ├── request failed        → "Couldn’t load this shelf" + message
+        ├── no such category      → "Category not found" (e.g. /category/999 or /category/abc)
+        ├── category, 0 products  → "This shelf is napping" (ListEmptyComponent)
+        └── category with products→ 2-column FlatList of ProductCards
 ```
 
-Tapping a category card calls `router.push({ pathname: '/category/[id]', params: { id } })`.
-The category screen reads `id` with `useLocalSearchParams`, uses `find` for the category and `filter` for its products.
+### How the category screen loads
 
-## Folder tree
+1. Reads `id` with `useLocalSearchParams`. A non-numeric ID is "not found" straight away, with no query.
+2. `Promise.all` runs two independent requests at the same time:
+   - `category … .eq('id', id).maybeSingle()`: zero or one row
+   - `products … .eq('category_id', id)`: filtered **on the server**
+3. The result is stored **together with the ID it was fetched for**. If the route ID changes, the old result no longer matches, so the screen shows loading instead of the previous category's products. An `active` flag ignores late responses after cleanup.
+4. IDs are converted to strings and `price` to a number.
+5. Odd product counts get one **layout-only** empty cell so the last card keeps its width. The header count uses the real products, never the padding cell.
 
-```text
-src/
-  app/
-    _layout.tsx            root Stack (pink header)
-    (tabs)/
-      _layout.tsx          tab navigator
-      index.tsx            Home
-      explore.tsx          Explore
-    category/
-      [id].tsx             dynamic category screen
-  components/
-    CategoryCard.tsx       reusable category tile (category + onPress)
-    ProductCard.tsx        reusable product card (product + onAdd)
-    app-tabs.tsx           native tabs (phone)
-    app-tabs.web.tsx       pill tab bar (web)
-    cute/                  extra animations (core Animated API only)
-      PopIn.tsx            staggered bounce-in
-      SquishyPressable.tsx jelly press effect
-      WiggleBow.tsx        wiggling bow logo
-      FloatingHearts.tsx   hearts drifting up in the header
-  constants/
-    bowtiful.ts            colour palette + image CDN
-  data/
-    categories.ts          Category type + 6 categories
-    products.ts            Product type + 24 products
-  utils/
-    showAlert.ts           Alert.alert on phone, window.alert on web
-```
-
-## TypeScript models
-
-```ts
-export type Category = {
-  id: string;
-  name: string;
-  image: string;
-  color: string; // pastel tile colour
-};
-
-export type Product = {
-  id: string;
-  categoryId: string; // must match a Category.id
-  name: string;
-  price: number;      // numeric; "₹" is added in the UI
-  quantity: string;
-  image: string;
-};
-```
-
-Categories: Pretty Pens · Sweet Treats · Desk Cuties · Sip & Carry · Cozy Room · Gift Corner (intentionally empty).
-
-## Test scenarios
-
-| # | Steps | Expected |
-| --- | --- | --- |
-| 1 | Open app | Header (name, tagline, campus location), search bar, banner and 6 category tiles |
-| 2 | Type "gel pen" | ✕ clear button and "Searching for: gel pen" appear (no filtering yet) |
-| 3 | Tap ✕ | Input clears, preview and ✕ disappear |
-| 4 | Tap each category | Opens `/category/<id>` with the right title and only that category's products |
-| 5 | Tap ADD on a product | Alert: "Cart coming soon 🎀 – <product name> will be ready…" (no cart state) |
-| 6 | Open Gift Corner | Header shows "0 cute finds" + "This shelf is napping" empty message |
-| 7 | Open `/category/999` | Different "Category not found" screen; button returns Home |
-| 8 | Back button / Explore tab | Back returns Home; tabs switch between Home and Explore |
-| 9 | Offline / broken image | Card shows a 🎀 fallback instead of a blank box |
-
-## Backend (Supabase)
-
-The catalogue is moving from local arrays to a Supabase (PostgreSQL) database.
-SQL scripts live in [`database/`](database), evidence in [`docs/evidence/`](docs/evidence).
+## Database
 
 ```text
 category (1) ─────────< products (many)
   id  ◄──────────────── category_id
 ```
 
-- **One-to-many:** every product has exactly one `category_id`; a category can have zero or more products.
-- The foreign key stops a product pointing at a category that doesn't exist, and `ON DELETE RESTRICT` stops deleting a category that still has products.
-- `price` is `numeric` with `CHECK (price >= 0)`; `quantity` is text because it is a pack size ("500 ml"), not a number to calculate with.
-- Row Level Security is enabled on both tables. There are no write policies.
+| Table | Key columns |
+| --- | --- |
+| `category` | `id` identity PK, `name` unique, `image`, `color`, `created_at` |
+| `products` | `id` identity PK, `name`, `image`, `quantity` (pack size text), `price` numeric ≥ 0, `stock` ≥ 0, `is_available`, `category_id` FK → `category.id` (ON DELETE RESTRICT) |
+
+- One category has many products; every product has exactly one category.
+- The foreign key rejects products pointing at a missing category, and blocks deleting a category that still has products.
+- `price` is numeric so it can be compared and sorted; `quantity` is text ("500 ml") because nothing is calculated with it.
 
 | Script | Purpose |
 | --- | --- |
-| `database/schema.sql` | Creates `category` and `products` (run once) |
-| `database/constraint-tests.sql` | Rolled-back tests for the constraints |
-| `database/seed.sql` | Seeds 6 categories and 23 products; safe to re-run (no duplicates) |
-| `database/queries.sql` | Filter, search, sort, JOIN, COUNT and a targeted UPDATE |
-| `database/permissions.sql` | Read-only grants + SELECT policies for `anon` and `authenticated` |
-| `database/verify-permissions.sql` | Shows RLS status, policies and effective privileges |
+| `database/schema.sql` | Tables, constraints, RLS on |
+| `database/constraint-tests.sql` | Rolled-back constraint tests |
+| `database/seed.sql` | Catalogue seed; category IDs looked up by name; no duplicates on re-run |
+| `database/queries.sql` | Filter, ILIKE search, sort, JOIN, COUNT, targeted UPDATE |
+| `database/permissions.sql` | Read-only grants + SELECT policies |
+| `database/verify-permissions.sql` | Shows RLS, policies and effective privileges |
 
-Seeded catalogue: Pretty Pens (4), Sweet Treats (5), Desk Cuties (5 + 1 added by hand in Table Editor), Sip & Carry (4), Cozy Room (5), Gift Corner (0, intentionally empty).
+Catalogue: Pretty Pens (4), Sweet Treats (5), Desk Cuties (5, plus Mini Ruler added by hand in Table Editor), Sip & Carry (4), Cozy Room (5), Gift Corner (0, intentionally empty).
 
-### Security model
+## Security model
 
 | Layer | Setting |
 | --- | --- |
 | Data API exposure | `public` schema served over REST |
 | Grants | `anon` and `authenticated`: **SELECT only** on `category` and `products` |
 | RLS | Everyone can read categories; products only where `is_available = true` |
-| Writes | No write grants or policies, so a guest PATCH/POST returns `401 permission denied` |
+| Writes | No write grants or policies, so a guest PATCH/POST gets `401 permission denied` |
 
-The app only ever gets the project URL and the **publishable** key. The database password and secret/service_role key never go in the app, because they bypass these rules.
-API checks (Postman collection in `postman/`) and their results are in `docs/evidence/a8-api-security.md`.
+The app only contains the project URL and the **publishable** key. These are public: they identify the project, and every request is still limited by the grants and RLS above.
+The database password and secret/service_role key are never put in the app or in Git, because they bypass these rules.
+Evidence: `docs/evidence/a8-api-security.md` and the Postman collection in `postman/`.
 
-### App connection
+## Folder tree
 
-- `utils/supabase.ts` creates the client from `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` (see `.env.example`). If either is missing the client is `null` and screens show a configuration message instead of crashing.
-- Home fetches `id, name, image, color` from `category` once per mount (`useEffect` with `[]`), converts numeric IDs to strings for routing, and ignores responses that arrive after the screen unmounts.
-- Home shows separate loading, error and empty-catalogue states.
+```text
+database/                 SQL: schema, seed, queries, permissions, tests
+docs/evidence/            observed test results per assignment
+docs/screenshots/
+postman/                  Data API collection (blank variables)
+utils/
+  supabase.ts             Supabase client (null if .env is missing)
+src/
+  app/
+    _layout.tsx           root Stack
+    (tabs)/_layout.tsx    tabs
+    (tabs)/index.tsx      Home: live categories
+    (tabs)/explore.tsx    Explore: live shelves + counts
+    category/[id].tsx     live products for one category
+  components/
+    CategoryCard.tsx      reusable category tile
+    ProductCard.tsx       reusable product card (ADD = placeholder alert)
+    app-tabs.tsx / app-tabs.web.tsx
+    cute/                 animations (core Animated API)
+  constants/bowtiful.ts   colour palette
+  types/
+    category.ts           Category type
+    product.ts            Product type
+  utils/showAlert.ts      Alert on phone, window.alert on web
+```
 
-> **Temporary (A9):** the category screen and Explore still use the local arrays in `src/data`, with IDs aligned to the database. Evidence: `docs/evidence/a9-live-categories.md`.
+## TypeScript models
+
+```ts
+export type Category = {
+  id: string;          // database bigint → string for routes
+  name: string;
+  image: string;
+  color: string;       // pastel tile colour
+};
+
+export type Product = {
+  id: string;
+  name: string;
+  image: string;
+  category_id: string; // matches Category.id
+  quantity: string;    // pack size, e.g. "500 ml"
+  price: number;       // numeric column → number; "₹" added in the UI
+};
+```
+
+## Test scenarios (observed)
+
+Full results: `docs/evidence/a10-live-catalogue.md`.
+
+| # | Scenario | Result |
+| --- | --- | --- |
+| 1 | Each category shows exactly its own products from Supabase | ✅ all 6 match the database |
+| 2 | Odd count (Sweet Treats, 5) keeps equal-width cards | ✅ all 5 cards 108 px wide; header says 5 |
+| 3 | Switch categories via Home and Back | ✅ correct products each time, no stale list |
+| 4 | Valid empty category (Gift Corner) | ✅ "This shelf is napping", header 0 |
+| 5 | `/category/999` and `/category/abc` | ✅ "Category not found", no crash |
+| 6 | Product request fails | ✅ "Couldn’t load this shelf", distinct from not-found |
+| 7 | Change a price in Supabase, reopen | ✅ new price shown, no code change |
+| 8 | Insert a product in Supabase, reopen | ✅ appears, count goes up |
+| 9 | ADD | ✅ product-specific "Cart coming soon" alert only |
+| 10 | Home search preview, tabs, Back | ✅ still work |
+
+## Known limitations
+
+- Product pictures are 3D emoji PNGs from a public CDN (Fluent Emoji, MIT). If that host is down or the phone is offline, cards show a 🎀 fallback instead.
+- When the network is down, supabase-js retries a failed read a few times before giving up, so the error screen appears after roughly 9 seconds (4 attempts were observed).
+- ADD is still a placeholder: there is no cart, login or saved data yet.
 
 ## Notes
 
-- All data is local (`src/data`). No backend, cart, Context or storage, as per the brief.
-- Product pictures are Microsoft Fluent 3D emoji served from jsDelivr (MIT licensed).
-- Animations are an optional extra and use only React Native's built-in `Animated` API, no extra libraries.
+- Animations use only React Native's built-in `Animated` API, no extra libraries.

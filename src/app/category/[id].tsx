@@ -1,25 +1,139 @@
+import { useEffect, useState } from 'react';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
 import PopIn from '@/components/cute/PopIn';
 import { Bow, EMOJI_CDN } from '@/constants/bowtiful';
-import { categories } from '@/data/categories';
-import { products, type Product } from '@/data/products';
+import type { Category } from '@/types/category';
+import type { Product } from '@/types/product';
 import { showAlert } from '@/utils/showAlert';
+import { supabase } from '../../../utils/supabase';
+
+const CONFIG_ERROR = 'Supabase is not configured. Add your project URL and publishable key to .env.';
+
+// One fetch result, remembered together with the route ID it belongs to.
+type LoadResult = {
+  id: string;
+  category: Category | null;
+  products: Product[];
+  error: string;
+};
+
+// A grid cell is a real product, or an empty cell that only pads an odd last row.
+type GridCell = { key: string; product: Product | null };
 
 export default function CategoryScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
 
-  // find → one category (or undefined); filter → every product on that shelf
-  const category = categories.find((item) => item.id === id);
-  const categoryProducts = products.filter((product) => product.categoryId === id);
+  // Database IDs are whole numbers, so anything else can't be a real category.
+  const isValidId = /^\d+$/.test(id ?? '');
+
+  const [result, setResult] = useState<LoadResult | null>(null);
+
+  useEffect(() => {
+    if (!supabase || !isValidId) return;
+
+    // Ignore a response for an old ID or an unmounted screen.
+    let active = true;
+
+    async function load() {
+      const [categoryResult, productResult] = await Promise.all([
+        supabase!.from('category').select('id,name,image,color').eq('id', id).maybeSingle(),
+        supabase!
+          .from('products')
+          .select('id,name,image,category_id,quantity,price')
+          .eq('category_id', id)
+          .order('id'),
+      ]);
+      if (!active) return;
+
+      if (categoryResult.error || productResult.error) {
+        const message = categoryResult.error
+          ? `Category: ${categoryResult.error.message}`
+          : `Products: ${productResult.error?.message}`;
+        setResult({ id, category: null, products: [], error: message });
+        return;
+      }
+
+      const row = categoryResult.data;
+      setResult({
+        id,
+        category: row ? { ...row, id: String(row.id) } : null,
+        products: (productResult.data ?? []).map((item) => ({
+          ...item,
+          id: String(item.id),
+          category_id: String(item.category_id),
+          price: Number(item.price),
+        })),
+        error: '',
+      });
+    }
+
+    load().catch((err: unknown) => {
+      if (active) setResult({ id, category: null, products: [], error: String(err) });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [id, isValidId]);
+
+  // Only use the stored result if it belongs to the ID on screen right now.
+  const current = result?.id === id ? result : null;
+  const error = !supabase ? CONFIG_ERROR : (current?.error ?? '');
+  const loading = !!supabase && isValidId && !current;
+  const category = current?.category ?? null;
+  const categoryProducts = current?.products ?? [];
+
+  const gridItems: GridCell[] = categoryProducts.map((product) => ({
+    key: `product-${product.id}`,
+    product,
+  }));
+  if (gridItems.length % 2 !== 0) {
+    gridItems.push({ key: 'empty-cell', product: null });
+  }
 
   const handleAdd = (product: Product) => {
     showAlert('Cart coming soon 🎀', `${product.name} will be ready to add once the cart opens!`);
   };
+
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+        <Stack.Screen options={{ title: 'Loading…' }} />
+        <View style={styles.notFound}>
+          <ActivityIndicator size="large" color={Bow.red} />
+          <Text style={styles.notFoundText}>Unwrapping cute finds…</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+        <Stack.Screen options={{ title: 'Category' }} />
+        <View style={styles.notFound}>
+          <Text style={styles.stateEmoji}>☁️</Text>
+          <Text style={styles.notFoundTitle}>Couldn’t load this shelf</Text>
+          <Text style={styles.notFoundText}>{error}</Text>
+          <Pressable
+            style={styles.homeButton}
+            onPress={goBack}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <Text style={styles.homeButtonText}>Go back</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   // Invalid ID: a different screen from the "empty shelf" message below.
   if (!category) {
@@ -40,7 +154,7 @@ export default function CategoryScreen() {
           </Text>
           <Pressable
             style={styles.homeButton}
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            onPress={goBack}
             accessibilityRole="button"
             accessibilityLabel="Go back to Home"
           >
@@ -56,8 +170,8 @@ export default function CategoryScreen() {
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
 
       <FlatList
-        data={categoryProducts}
-        keyExtractor={(item) => item.id}
+        data={gridItems}
+        keyExtractor={(item) => item.key}
         numColumns={2}
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.listContent}
@@ -71,6 +185,7 @@ export default function CategoryScreen() {
             />
             <View style={styles.headerText}>
               <Text style={styles.heading}>{category.name}</Text>
+              {/* count real products only, never the padding cell */}
               <Text style={styles.count}>
                 {categoryProducts.length} cute {categoryProducts.length === 1 ? 'find' : 'finds'} 🎀
               </Text>
@@ -79,7 +194,7 @@ export default function CategoryScreen() {
         }
         renderItem={({ item, index }) => (
           <PopIn delay={index * 80} style={styles.productWrapper}>
-            <ProductCard product={item} onAdd={handleAdd} />
+            {item.product && <ProductCard product={item.product} onAdd={handleAdd} />}
           </PopIn>
         )}
         ListEmptyComponent={
@@ -180,6 +295,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 28,
+  },
+  stateEmoji: {
+    fontSize: 64,
   },
   notFoundImage: {
     width: 110,
