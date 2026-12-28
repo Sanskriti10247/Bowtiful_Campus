@@ -2,7 +2,7 @@
 // Run with: npm run test:cart   (Node 22.18+ runs the .ts file directly)
 import assert from 'node:assert/strict';
 
-import { addItem, decrementItem, getTotals, removeItem } from '../src/context/cartUpdates.ts';
+import { addItem, decrementItem, getTotals, removeItem, shouldClearBag } from '../src/context/cartUpdates.ts';
 
 const notebook = { id: '17', name: 'Blossom Notebook', image: '', category_id: '7', quantity: 'A5', price: 50 };
 const pen = { id: '5', name: 'Bow Gel Pen Set', image: '', category_id: '5', quantity: 'Pack of 6', price: 30 };
@@ -94,6 +94,14 @@ check('remove the ₹80 row: ₹75.00 remains and the eraser row is untouched', 
   const bag = removeItem(sampleBag(), pencil.id);
   assert.deepEqual(bag.map((item) => [item.product.id, item.count]), [['7', 3]]);
   assert.equal(getTotals(bag).totalAmount.toFixed(2), '75.00');
+});
+
+check('bag is cleared on sign-out and on account change, kept otherwise', () => {
+  assert.equal(shouldClearBag('SIGNED_OUT', 'a', null), true);
+  assert.equal(shouldClearBag('SIGNED_IN', 'a', 'b'), true);
+  assert.equal(shouldClearBag('SIGNED_IN', null, 'a'), false); // guest signs in: keep the bag
+  assert.equal(shouldClearBag('TOKEN_REFRESHED', 'a', 'a'), false);
+  assert.equal(shouldClearBag('INITIAL_SESSION', null, null), false);
 });
 
 console.log(`\n${passed} checks passed`);

@@ -19,6 +19,8 @@ You need Node.js and your **own** Supabase project.
    1. `database/schema.sql`: tables, constraints, RLS
    2. `database/seed.sql`: 6 categories, 23 products (safe to re-run)
    3. `database/permissions.sql`: read-only grants and SELECT policies
+
+   Then in **Authentication → Sign In / Providers → Email**, turn **Confirm email** off, so signup returns a session straight away. Do this only on a development project. If you leave it on, signup shows a "please confirm your email" message and grants no access.
 2. **Environment**: copy `.env.example` to `.env` and fill in your project's public values
    (Project Settings → API Keys):
 
@@ -49,19 +51,32 @@ You need Node.js and your **own** Supabase project.
 └─────────────────────────────┘                   └──────────────────────────┘
 ```
 
-### Navigation
+### Navigation and state
 
 ```text
-Root Stack (src/app/_layout.tsx)
+Root Stack (src/app/_layout.tsx)  — wrapped in one CartProvider
 ├── (tabs)
-│   ├── Home     /          live categories, search preview
+│   ├── Home     /          live categories, search preview, 🌸 account, cart bar
 │   └── Explore  /explore   live shelves with product counts
-└── category/[id]           one dynamic screen for every category
-        ├── loading               → spinner
-        ├── request failed        → "Couldn’t load this shelf" + message
-        ├── no such category      → "Category not found" (e.g. /category/999 or /category/abc)
-        ├── category, 0 products  → "This shelf is napping" (ListEmptyComponent)
-        └── category with products→ 2-column FlatList of ProductCards
+├── category/[id]           products for one category (loading / error / not found / empty), cart bar
+├── cart                    rows, totals, clear bag
+├── signup                  create account / sign in
+└── profile                 signed-in user only, sign out
+```
+
+| State | Lives in | Survives restart? | Cleared when |
+| --- | --- | --- | --- |
+| Catalogue | screen state, fetched from Supabase | refetched | screen closes |
+| Bag | `CartContext` (memory) | No | Clear bag, app restart, sign-out, session ends, account changes |
+| Session | Supabase SDK (AsyncStorage / browser storage) | Yes | Sign out or the server ends it |
+
+### Auth flow
+
+```text
+🌸 → /profile ── no session ──► /signup ── signUp / signInWithPassword ──► session? ── no ──► stay, show message
+          │                                                                    │ yes
+          └─ session ─► getUser() ─► profile ◄────────── router.replace ───────┘
+                                       └─ Sign out ─► session gone? ─► clear bag ─► /signup
 ```
 
 ### How the category screen loads
@@ -269,13 +284,37 @@ Regression matrix (20 checks, all passing) and the bug fix are in `docs/evidence
 - Route guards are for the user's experience. Data protection is the database grants and RLS (see Security model).
 - **Session persistence**: the Supabase client uses `persistSession` and `autoRefreshToken`. On phones it stores its own session in AsyncStorage; on web it uses browser storage. The root layout pauses/resumes token refresh with `AppState` on phones. The app never stores tokens, passwords or a "logged in" flag itself; it always asks the SDK and `getUser()`.
 - **Sign out** (profile): `signOut({ scope: 'local' })`, button disabled while it runs, then a check that the session is really gone. Only then is the bag cleared and the app moves to `/signup`. On failure it shows an error and changes nothing. The profile re-checks on every focus, so Back or a deep link can't show an old profile.
+- The bag is also emptied if a session ends without the button (revoked or rejected) or a different account signs in, so it never passes to the next person.
 - **Session persistence ≠ cart persistence.** The *session* survives a restart (saved by the SDK). The *bag* does not (in memory only), and it's cleared on sign-out so the next person on the phone doesn't see it.
 - This classroom setup (AsyncStorage) is **not a complete production security solution**: AsyncStorage isn't encrypted, and there's no device-level protection or server-side session management beyond Supabase's defaults.
 - Dev project: email confirmation is **off** so signups get a session straight away (classroom only; never on production).
 - Evidence: `docs/evidence/a16-account-form.md`, `a17-supabase-auth.md`, `a18-protected-profile.md`, `a19-session-and-logout.md`.
 
+## Final test matrix (A20)
+
+Observed on the web build and on an Android 16 emulator (Expo Go, SDK 58). Details: `docs/evidence/a20-final.md`.
+
+| Scenario | Web | Android |
+| --- | --- | --- |
+| Guest catalogue → add/edit bag → cart → sign in → profile → catalogue → sign out | ✅ | ✅ |
+| Session survives closing and reopening the app | ✅ | ✅ |
+| Bag cleared on sign-out, and Back shows no old profile | ✅ | ✅ |
+| Previous shopper's bag doesn't reach the next account | ✅ (bug fixed) | not run |
+| Guest and signed-in users can read; all catalogue writes refused | ✅ (API) | — |
+| Missing `.env` | ✅ | not run |
+| Offline catalogue / offline auth | ✅ | not run |
+| Invalid category, wrong password, signup without a session | ✅ (no-session case mocked) | not run |
+| `npx tsc --noEmit` | ✅ | — |
+
+## Demo (60–90 s)
+
+Not recorded yet. Suggested order: Home → open a category → ADD and + → View Cart → 🌸 → sign in → profile → Back to the shop → close and reopen the app → profile → Sign out → show the empty bag.
+
 ## Known limitations
 
+- No checkout, orders or payments. No password reset or email verification.
+- Session storage on phones is AsyncStorage, which isn't encrypted (classroom setup, not production hardening).
+- Not tested on iOS or on a physical phone.
 - Product pictures are 3D emoji PNGs from a public CDN (Fluent Emoji, MIT). If that host is down or the phone is offline, cards show a 🎀 fallback instead.
 - When the network is down, supabase-js retries a failed read a few times before giving up, so the error screen appears after roughly 9 seconds (4 attempts were observed).
 - The cart lives in memory only, so a full reload or app restart empties it (the sign-in session, by contrast, is saved).

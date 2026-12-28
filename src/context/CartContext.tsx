@@ -1,7 +1,8 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { CartItem } from '@/types/cart';
-import { addItem, decrementItem, getTotals, removeItem } from './cartUpdates';
+import { addItem, decrementItem, getTotals, removeItem, shouldClearBag } from './cartUpdates';
+import { supabase } from '../../utils/supabase';
 import type { Product } from '@/types/product';
 
 type CartContextValue = {
@@ -20,6 +21,20 @@ const CartContext = createContext<CartContextValue | null>(null);
 // Wraps the whole app once (in src/app/_layout.tsx) so every screen shares one bag.
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+
+  // The bag belongs to whoever is shopping now. Watching auth events (not just the Sign out
+  // button) means a revoked or expired session can't leave it behind for the next account.
+  const lastUserId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!supabase) return;
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      const userId = session?.user.id ?? null;
+      if (shouldClearBag(event, lastUserId.current, userId)) setCartItems([]);
+      if (userId) lastUserId.current = userId;
+      else if (event === 'SIGNED_OUT') lastUserId.current = null;
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   // Functional updates: each one starts from the latest bag (prev), so fast repeated
   // taps are never lost, and the helpers in cartUpdates.ts never mutate it.

@@ -28,6 +28,16 @@ export function removeItem(items: CartItem[], productId: string): CartItem[] {
   return items.filter((item) => item.product.id !== productId);
 }
 
+// Should the bag be emptied after an auth event? previousUserId = who was last signed in here
+// (null for a guest), userId = who the event says is signed in now.
+//   sign out, or the session ended on its own  → yes
+//   a different account than last time         → yes
+//   guest signs in (keeps what they picked), token refresh, same user → no
+export function shouldClearBag(event: string, previousUserId: string | null, userId: string | null) {
+  if (event === 'SIGNED_OUT') return true;
+  return previousUserId !== null && userId !== null && previousUserId !== userId;
+}
+
 // Totals are always worked out from the bag itself, never stored separately.
 // 2 × ₹50 notebooks + 1 × ₹30 pen → { totalItems: 3, totalAmount: 130 }
 export function getTotals(items: CartItem[]) {
