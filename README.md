@@ -15,7 +15,8 @@ CampusStore project (Assignments 1–5).
 
 ```bash
 npm install
-npx expo start        # scan the QR code with Expo Go, or press a (Android) / i (iOS) / w (web)
+cp .env.example .env   # then fill in your own Supabase project URL and publishable key
+npx expo start -c        # scan the QR code with Expo Go, or press a (Android) / i (iOS) / w (web)
 ```
 
 ## Navigation flow
@@ -139,7 +140,13 @@ Seeded catalogue: Pretty Pens (4), Sweet Treats (5), Desk Cuties (5 + 1 added by
 The app only ever gets the project URL and the **publishable** key. The database password and secret/service_role key never go in the app, because they bypass these rules.
 API checks (Postman collection in `postman/`) and their results are in `docs/evidence/a8-api-security.md`.
 
-> The app still uses the local arrays in `src/data` at this stage.
+### App connection
+
+- `utils/supabase.ts` creates the client from `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` (see `.env.example`). If either is missing the client is `null` and screens show a configuration message instead of crashing.
+- Home fetches `id, name, image, color` from `category` once per mount (`useEffect` with `[]`), converts numeric IDs to strings for routing, and ignores responses that arrive after the screen unmounts.
+- Home shows separate loading, error and empty-catalogue states.
+
+> **Temporary (A9):** the category screen and Explore still use the local arrays in `src/data`, with IDs aligned to the database. Evidence: `docs/evidence/a9-live-categories.md`.
 
 ## Notes
 

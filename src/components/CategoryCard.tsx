@@ -3,7 +3,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import SquishyPressable from '@/components/cute/SquishyPressable';
 import { Bow } from '@/constants/bowtiful';
-import type { Category } from '@/data/categories';
+import type { Category } from '@/types/category';
 
 type CategoryCardProps = {
   category: Category;

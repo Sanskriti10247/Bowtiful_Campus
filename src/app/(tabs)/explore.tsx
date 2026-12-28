@@ -5,7 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import PopIn from '@/components/cute/PopIn';
 import SquishyPressable from '@/components/cute/SquishyPressable';
 import { Bow } from '@/constants/bowtiful';
-import { categories, type Category } from '@/data/categories';
+import { categories } from '@/data/categories';
+import type { Category } from '@/types/category';
 import { products } from '@/data/products';
 
 const CAMPUS_TIPS = [

@@ -1,5 +1,13 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
@@ -8,13 +16,48 @@ import FloatingHearts from '@/components/cute/FloatingHearts';
 import PopIn from '@/components/cute/PopIn';
 import WiggleBow from '@/components/cute/WiggleBow';
 import { Bow } from '@/constants/bowtiful';
-import { categories, type Category } from '@/data/categories';
+import type { Category } from '@/types/category';
+import { supabase } from '../../../utils/supabase';
+
+const CONFIG_ERROR = 'Supabase is not configured. Add your project URL and publishable key to .env.';
 
 export default function HomeScreen() {
   const router = useRouter();
 
   // Controlled search input
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Categories loaded from Supabase
+  const [categoryList, setCategoryList] = useState<Category[]>([]);
+  // A missing .env is known straight away, so it starts as the error.
+  const [loading, setLoading] = useState(supabase !== null);
+  const [error, setError] = useState(supabase ? '' : CONFIG_ERROR);
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    // Ignore the response if the screen unmounted before it arrived.
+    let active = true;
+
+    supabase
+      .from('category')
+      .select('id,name,image,color')
+      .order('id')
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setError(error.message);
+        } else {
+          // Database IDs are numbers; routes use strings.
+          setCategoryList((data ?? []).map((item) => ({ ...item, id: String(item.id) })));
+        }
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleCategoryPress = (category: Category) => {
     router.push({
@@ -108,8 +151,29 @@ export default function HomeScreen() {
             From pretty pens to cozy room bits, tap a shelf to peek inside ♡
           </Text>
 
+          {loading && (
+            <View style={styles.stateBox}>
+              <ActivityIndicator color={Bow.red} />
+              <Text style={styles.stateText}>Tying bows on the shelves…</Text>
+            </View>
+          )}
+
+          {!loading && !!error && (
+            <View style={styles.stateBox}>
+              <Text style={styles.stateTitle}>Couldn’t load categories</Text>
+              <Text style={styles.stateText}>{error}</Text>
+            </View>
+          )}
+
+          {!loading && !error && categoryList.length === 0 && (
+            <View style={styles.stateBox}>
+              <Text style={styles.stateTitle}>No shelves yet</Text>
+              <Text style={styles.stateText}>The store hasn’t added any categories. Check back soon ♡</Text>
+            </View>
+          )}
+
           <View style={styles.categoryGrid}>
-            {categories.map((category, index) => (
+            {categoryList.map((category, index) => (
               <PopIn key={category.id} delay={index * 90} style={styles.categoryWrapper}>
                 <CategoryCard category={category} onPress={handleCategoryPress} />
               </PopIn>
@@ -302,6 +366,24 @@ const styles = StyleSheet.create({
     color: Bow.inkSoft,
     marginTop: 4,
     marginBottom: 18,
+    lineHeight: 20,
+  },
+  stateBox: {
+    alignItems: 'center',
+    backgroundColor: Bow.blush,
+    borderRadius: 20,
+    padding: 18,
+    gap: 6,
+  },
+  stateTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: Bow.red,
+  },
+  stateText: {
+    fontSize: 14,
+    color: Bow.inkSoft,
+    textAlign: 'center',
     lineHeight: 20,
   },
   categoryGrid: {

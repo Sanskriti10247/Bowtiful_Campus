@@ -13,7 +13,7 @@ export const products: Product[] = [
   // Pretty Pens
   {
     id: 'p1',
-    categoryId: 'pretty-pens',
+    categoryId: '5',
     name: 'Bow Gel Pen Set',
     price: 149,
     quantity: 'Pack of 6',
@@ -21,7 +21,7 @@ export const products: Product[] = [
   },
   {
     id: 'p2',
-    categoryId: 'pretty-pens',
+    categoryId: '5',
     name: 'Strawberry Milk Crayons',
     price: 99,
     quantity: '12 crayons',
@@ -29,7 +29,7 @@ export const products: Product[] = [
   },
   {
     id: 'p3',
-    categoryId: 'pretty-pens',
+    categoryId: '5',
     name: 'Pastel Pencil Bundle',
     price: 129,
     quantity: 'Set of 5',
@@ -37,7 +37,7 @@ export const products: Product[] = [
   },
   {
     id: 'p4',
-    categoryId: 'pretty-pens',
+    categoryId: '5',
     name: 'Ribbon Fountain Pen',
     price: 299,
     quantity: '1 pen + 2 refills',
@@ -47,7 +47,7 @@ export const products: Product[] = [
   // Sweet Treats
   {
     id: 's1',
-    categoryId: 'sweet-treats',
+    categoryId: '6',
     name: 'Strawberry Shortcake Cup',
     price: 89,
     quantity: '1 slice',
@@ -55,7 +55,7 @@ export const products: Product[] = [
   },
   {
     id: 's2',
-    categoryId: 'sweet-treats',
+    categoryId: '6',
     name: 'Pink Glaze Donut',
     price: 59,
     quantity: '1 piece',
@@ -63,7 +63,7 @@ export const products: Product[] = [
   },
   {
     id: 's3',
-    categoryId: 'sweet-treats',
+    categoryId: '6',
     name: 'Swirly Lollipops',
     price: 49,
     quantity: 'Pack of 4',
@@ -71,7 +71,7 @@ export const products: Product[] = [
   },
   {
     id: 's4',
-    categoryId: 'sweet-treats',
+    categoryId: '6',
     name: 'Butter Cookie Tin',
     price: 179,
     quantity: '200 g',
@@ -79,7 +79,7 @@ export const products: Product[] = [
   },
   {
     id: 's5',
-    categoryId: 'sweet-treats',
+    categoryId: '6',
     name: 'Choco Study Bites',
     price: 99,
     quantity: '100 g',
@@ -89,7 +89,7 @@ export const products: Product[] = [
   // Desk Cuties
   {
     id: 'd1',
-    categoryId: 'desk-cuties',
+    categoryId: '7',
     name: 'Bow Alarm Clock',
     price: 449,
     quantity: '1 piece',
@@ -97,7 +97,7 @@ export const products: Product[] = [
   },
   {
     id: 'd2',
-    categoryId: 'desk-cuties',
+    categoryId: '7',
     name: 'Blossom Notebook',
     price: 129,
     quantity: 'A5, 120 pages',
@@ -105,7 +105,7 @@ export const products: Product[] = [
   },
   {
     id: 'd3',
-    categoryId: 'desk-cuties',
+    categoryId: '7',
     name: 'Heart Paper Clips',
     price: 39,
     quantity: 'Box of 50',
@@ -113,7 +113,7 @@ export const products: Product[] = [
   },
   {
     id: 'd4',
-    categoryId: 'desk-cuties',
+    categoryId: '7',
     name: 'Sticky Memo Pad',
     price: 59,
     quantity: '100 sheets',
@@ -121,7 +121,7 @@ export const products: Product[] = [
   },
   {
     id: 'd5',
-    categoryId: 'desk-cuties',
+    categoryId: '7',
     name: 'Pastel Scissors',
     price: 79,
     quantity: '1 piece',
@@ -129,7 +129,7 @@ export const products: Product[] = [
   },
   {
     id: 'd6',
-    categoryId: 'desk-cuties',
+    categoryId: '7',
     name: 'Mini Ruler',
     price: 25,
     quantity: '15 cm',
@@ -139,7 +139,7 @@ export const products: Product[] = [
   // Sip & Carry
   {
     id: 'b1',
-    categoryId: 'sip-carry',
+    categoryId: '8',
     name: 'Boba Tumbler',
     price: 349,
     quantity: '500 ml',
@@ -147,7 +147,7 @@ export const products: Product[] = [
   },
   {
     id: 'b2',
-    categoryId: 'sip-carry',
+    categoryId: '8',
     name: 'Strawberry Straw Cup',
     price: 299,
     quantity: '450 ml',
@@ -155,7 +155,7 @@ export const products: Product[] = [
   },
   {
     id: 'b3',
-    categoryId: 'sip-carry',
+    categoryId: '8',
     name: 'Bow Teacup',
     price: 199,
     quantity: '250 ml',
@@ -163,7 +163,7 @@ export const products: Product[] = [
   },
   {
     id: 'b4',
-    categoryId: 'sip-carry',
+    categoryId: '8',
     name: 'Cocoa Flask',
     price: 399,
     quantity: '350 ml',
@@ -173,7 +173,7 @@ export const products: Product[] = [
   // Cozy Room
   {
     id: 'c1',
-    categoryId: 'cozy-room',
+    categoryId: '9',
     name: 'Snuggle Teddy',
     price: 599,
     quantity: '30 cm',
@@ -181,7 +181,7 @@ export const products: Product[] = [
   },
   {
     id: 'c2',
-    categoryId: 'cozy-room',
+    categoryId: '9',
     name: 'Cherry Blossom Candle',
     price: 249,
     quantity: '120 g',
@@ -189,7 +189,7 @@ export const products: Product[] = [
   },
   {
     id: 'c3',
-    categoryId: 'cozy-room',
+    categoryId: '9',
     name: 'Desk Plant Pal',
     price: 199,
     quantity: '1 pot',
@@ -197,7 +197,7 @@ export const products: Product[] = [
   },
   {
     id: 'c4',
-    categoryId: 'cozy-room',
+    categoryId: '9',
     name: 'Heart Vanity Mirror',
     price: 349,
     quantity: '1 piece',
@@ -205,7 +205,7 @@ export const products: Product[] = [
   },
   {
     id: 'c5',
-    categoryId: 'cozy-room',
+    categoryId: '9',
     name: 'Fairy Night Lamp',
     price: 299,
     quantity: '1 lamp',
