@@ -1,7 +1,9 @@
-// Development checks for the account form rules in src/utils/authValidation.ts.
+// Development checks for the account form rules (src/utils/authValidation.ts)
+// and the friendly Auth error text (src/utils/authMessages.ts).
 // Run with: npm run test:auth-form   (uses made-up values only; nothing is sent anywhere)
 import assert from 'node:assert/strict';
 
+import { GENERIC_MESSAGE, NETWORK_MESSAGE, friendlyAuthError } from '../src/utils/authMessages.ts';
 import { validateAuthForm } from '../src/utils/authValidation.ts';
 
 const good = { fullName: 'Test Student', email: 'test.student@example.com', password: 'bowtiful8', confirmPassword: 'bowtiful8' };
@@ -35,5 +37,14 @@ check('password is never trimmed or changed', () => {
 });
 check('confirmation must match exactly (trailing space counts)', () =>
   assert.ok(errorsFor('signup', { password: 'bowtiful8', confirmPassword: 'bowtiful8 ' }).confirmPassword));
+
+check('offline error (AuthRetryableFetchError) → network message', () =>
+  assert.equal(friendlyAuthError({ name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' }), NETWORK_MESSAGE));
+check('invalid_credentials → friendly wrong-password text', () =>
+  assert.match(friendlyAuthError({ code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' }), /don’t match/));
+check('user_already_exists → suggest signing in', () =>
+  assert.match(friendlyAuthError({ code: 'user_already_exists', status: 422 }), /already exists/));
+check('HTML gateway page is never shown', () =>
+  assert.equal(friendlyAuthError({ status: 502, message: '<html><body>Bad gateway</body></html>' }), GENERIC_MESSAGE));
 
 console.log(`\n${passed} checks passed`);

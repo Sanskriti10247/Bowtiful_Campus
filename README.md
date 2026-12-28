@@ -135,6 +135,7 @@ src/
     category/[id].tsx     live products for one category
     cart.tsx              cart screen
     signup.tsx            account form (create account / sign in)
+    profile.tsx           signed-in profile
   components/
     CategoryCard.tsx      reusable category tile
     FormField.tsx         labelled input + error line
@@ -156,6 +157,7 @@ src/
     showAlert.ts          showAlert + confirmAction (phone Alert / web dialogs)
     formatPrice.ts        ₹ formatting (shelf price vs bag amounts)
     authValidation.ts     account form rules
+    authMessages.ts       friendly Auth error text
 ```
 
 ## TypeScript models
@@ -258,7 +260,12 @@ Regression matrix (20 checks, all passing) and the bug fix are in `docs/evidence
 - Controlled inputs: email keyboard, no auto-capitalisation on email/password, masked passwords, and the Return key moves to the next field. The form scrolls inside a `KeyboardAvoidingView`.
 - Rules in `src/utils/authValidation.ts`: required fields, a reasonable email format, at least 8 characters and a matching confirmation on signup. Name and email are trimmed; passwords are never changed. Errors appear under each field and are announced to screen readers.
 - Switching modes clears both password fields, errors and messages.
-- **Validation is not authentication.** At this stage a valid form only shows a local message and nobody is signed in. Tests: `npm run test:auth-form` and `docs/evidence/a16-account-form.md`.
+- **Validation is not authentication.** A valid form only allows the request to be sent. Supabase decides whether you're signed in.
+- Create account calls `supabase.auth.signUp({ email, password, options: { data: { full_name } } })`; Sign in calls `supabase.auth.signInWithPassword`. Passwords go only to Supabase Auth, never into our own tables.
+- While a request is running the button shows a spinner, inputs are locked, and a ref blocks repeat taps (one request even with rapid presses). Errors are short and friendly (`src/utils/authMessages.ts`): wrong password, existing account, offline, and so on.
+- Only a response with a real **session** opens `/profile` (`router.replace`). If signup returns a user but no session (email confirmation on), the app says to confirm the email and grants no access.
+- Dev project: email confirmation is **off** so signups get a session straight away (classroom only; never on production).
+- Evidence: `docs/evidence/a16-account-form.md`, `docs/evidence/a17-supabase-auth.md`.
 
 ## Known limitations
 

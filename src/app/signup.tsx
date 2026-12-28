@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Stack, useRouter } from 'expo-router';
 import {
+  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -24,6 +25,10 @@ import {
   type AuthFormErrors,
   type AuthMode,
 } from '@/utils/authValidation';
+import { NETWORK_MESSAGE, friendlyAuthError } from '@/utils/authMessages';
+import { supabase } from '../../utils/supabase';
+
+const CONFIG_MESSAGE = 'The account service isn’t set up. Add the Supabase URL and key to .env.';
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -35,6 +40,11 @@ export default function SignupScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<AuthFormErrors>({});
   const [notice, setNotice] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [pending, setPending] = useState(false);
+  // A ref changes immediately, so a second tap in the same moment is blocked
+  // even before React has re-rendered with pending = true.
+  const pendingRef = useRef(false);
 
   const emailRef = useRef<TextInputInstance>(null);
   const passwordRef = useRef<TextInputInstance>(null);
@@ -46,36 +56,79 @@ export default function SignupScreen() {
 
   // Switching modes keeps name/email but wipes anything password-related and old messages.
   const switchMode = (next: AuthMode) => {
-    if (next === mode) return;
+    if (next === mode || pending) return;
     setMode(next);
     setPassword('');
     setConfirmPassword('');
     setErrors({});
     setNotice('');
+    setAuthError('');
   };
 
   // Typing in a field clears that field's error (and the old notice).
   const clearError = (field: keyof AuthFormErrors) => {
     setNotice('');
+    setAuthError('');
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (pendingRef.current) return; // a request is already on its way
+
     const result = validateAuthForm(mode, { fullName, email, password, confirmPassword });
     setErrors(result.errors);
+    setNotice('');
+    setAuthError('');
+    if (!result.isValid) return;
 
-    if (!result.isValid) {
-      setNotice('');
+    if (!supabase) {
+      setAuthError(CONFIG_MESSAGE);
       return;
     }
 
     Keyboard.dismiss();
-    // A16: the form is only checked on this phone. Nothing is sent and nobody is signed in yet.
-    setNotice(
-      isSignup
-        ? 'Form looks good! Creating accounts is coming in the next update, so you’re still browsing as a guest.'
-        : 'Form looks good! Signing in is coming in the next update, so you’re still browsing as a guest.',
-    );
+    pendingRef.current = true;
+    setPending(true);
+
+    try {
+      const { email: cleanEmail, password: rawPassword, fullName: cleanName } = result.cleaned;
+      const { data, error } = isSignup
+        ? await supabase.auth.signUp({
+            email: cleanEmail,
+            password: rawPassword,
+            // stored by Supabase Auth as user_metadata.full_name (display only)
+            options: { data: { full_name: cleanName } },
+          })
+        : await supabase.auth.signInWithPassword({ email: cleanEmail, password: rawPassword });
+
+      if (error) {
+        setAuthError(friendlyAuthError(error));
+        return;
+      }
+
+      // A user object is not the same as being signed in: only a real session counts.
+      if (!data.session) {
+        setPassword('');
+        setConfirmPassword('');
+        if (isSignup && data.user) {
+          setNotice(
+            'Account created! Please confirm it from the email we sent, then sign in here. You’re still browsing as a guest.',
+          );
+        } else {
+          setAuthError('No sign-in session was created. Please try again.');
+        }
+        return;
+      }
+
+      setPassword('');
+      setConfirmPassword('');
+      router.replace('/profile');
+    } catch {
+      setAuthError(NETWORK_MESSAGE);
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+    }
   };
 
   return (
@@ -93,6 +146,7 @@ export default function SignupScreen() {
         >
           <Pressable
             onPress={goBack}
+            disabled={pending}
             accessibilityRole="button"
             accessibilityLabel="Back to the shop"
             hitSlop={8}
@@ -119,8 +173,9 @@ export default function SignupScreen() {
                 <Pressable
                   key={option}
                   onPress={() => switchMode(option)}
+                  disabled={pending}
                   accessibilityRole="tab"
-                  accessibilityState={{ selected }}
+                  accessibilityState={{ selected, disabled: pending }}
                   accessibilityLabel={option === 'signup' ? 'Create account' : 'Sign in'}
                   style={[styles.switchOption, selected && styles.switchOptionSelected]}
                 >
@@ -136,6 +191,7 @@ export default function SignupScreen() {
             {isSignup && (
               <FormField
                 label="Full name"
+                editable={!pending}
                 value={fullName}
                 onChangeText={(text) => {
                   setFullName(text);
@@ -155,6 +211,7 @@ export default function SignupScreen() {
             <FormField
               ref={emailRef}
               label="Email"
+              editable={!pending}
               value={email}
               onChangeText={(text) => {
                 setEmail(text);
@@ -175,6 +232,7 @@ export default function SignupScreen() {
             <FormField
               ref={passwordRef}
               label="Password"
+              editable={!pending}
               value={password}
               onChangeText={(text) => {
                 setPassword(text);
@@ -196,6 +254,7 @@ export default function SignupScreen() {
               <FormField
                 ref={confirmRef}
                 label="Confirm password"
+                editable={!pending}
                 value={confirmPassword}
                 onChangeText={(text) => {
                   setConfirmPassword(text);
@@ -213,6 +272,12 @@ export default function SignupScreen() {
               />
             )}
 
+            {!!authError && (
+              <View style={styles.authError} accessibilityLiveRegion="polite" accessibilityRole="alert">
+                <Text style={styles.authErrorText}>{authError}</Text>
+              </View>
+            )}
+
             {!!notice && (
               <View style={styles.notice} accessibilityLiveRegion="polite" accessibilityRole="alert">
                 <Text style={styles.noticeText}>{notice}</Text>
@@ -220,17 +285,29 @@ export default function SignupScreen() {
             )}
 
             <SquishyPressable
-              style={styles.submit}
+              style={[styles.submit, pending && styles.submitPending]}
               onPress={handleSubmit}
+              disabled={pending}
               accessibilityRole="button"
               accessibilityLabel={isSignup ? 'Create account' : 'Sign in'}
+              accessibilityState={{ disabled: pending, busy: pending }}
             >
-              <Text style={styles.submitText}>{isSignup ? 'Create account 🎀' : 'Sign in 🎀'}</Text>
+              {pending ? (
+                <View style={styles.pendingRow}>
+                  <ActivityIndicator color="#FFFFFF" />
+                  <Text style={styles.submitText}>
+                    {isSignup ? 'Creating your account…' : 'Signing you in…'}
+                  </Text>
+                </View>
+              ) : (
+                <Text style={styles.submitText}>{isSignup ? 'Create account 🎀' : 'Sign in 🎀'}</Text>
+              )}
             </SquishyPressable>
           </View>
 
           <Pressable
             onPress={() => switchMode(isSignup ? 'signin' : 'signup')}
+            disabled={pending}
             accessibilityRole="button"
             hitSlop={8}
             style={({ pressed }) => [styles.switchLink, pressed && styles.pressed]}
@@ -342,6 +419,28 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 4,
+  },
+  submitPending: {
+    opacity: 0.85,
+  },
+  pendingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  authError: {
+    backgroundColor: Bow.blush,
+    borderWidth: 2,
+    borderColor: Bow.red,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+  },
+  authErrorText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Bow.red,
+    lineHeight: 20,
   },
   submitText: {
     color: '#FFFFFF',
