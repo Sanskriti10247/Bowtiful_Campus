@@ -6,6 +6,7 @@ import QuantityStepper from '@/components/QuantityStepper';
 import { Bow } from '@/constants/bowtiful';
 import { useCart } from '@/context/CartContext';
 import type { Product } from '@/types/product';
+import { formatPrice } from '@/utils/formatPrice';
 
 type ProductCardProps = {
   product: Product;
@@ -20,12 +21,17 @@ export default function ProductCard({ product }: ProductCardProps) {
   const [heart] = useState(() => new Animated.Value(0));
 
   const handleAdd = () => {
+    // Update the bag first, so ADD turns into the stepper on this same tap.
+    // (Waiting for the animation left ADD on screen for 700 ms, and a second tap added twice.)
+    addToCart(product);
+
+    // The floating heart is only decoration now; nothing depends on it finishing.
     heart.setValue(0);
     Animated.timing(heart, {
       toValue: 1,
       duration: 700,
       useNativeDriver: Platform.OS !== 'web',
-    }).start(() => addToCart(product));
+    }).start();
   };
 
   const heartRise = heart.interpolate({ inputRange: [0, 1], outputRange: [0, -46] });
@@ -55,11 +61,13 @@ export default function ProductCard({ product }: ProductCardProps) {
       <Text style={styles.quantity}>{product.quantity}</Text>
 
       <View style={styles.bottomRow}>
-        <Text style={styles.price}>₹{product.price}</Text>
+        <Text style={styles.price}>{formatPrice(product.price)}</Text>
 
         <View>
+          {/* decorative only: hidden from screen readers */}
           <Animated.Text
             pointerEvents="none"
+            aria-hidden // RN maps this to the iOS/Android props and to aria-hidden on web
             style={[
               styles.heart,
               { opacity: heartOpacity, transform: [{ translateY: heartRise }, { scale: heartScale }] },

@@ -4,6 +4,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import QuantityStepper from '@/components/QuantityStepper';
 import { Bow } from '@/constants/bowtiful';
 import type { CartItem } from '@/types/cart';
+import { formatAmount } from '@/utils/formatPrice';
 
 type CartRowProps = {
   item: CartItem;
@@ -52,7 +53,7 @@ export default function CartRow({ item, onIncrement, onDecrement, onRemove }: Ca
 
         {/* pack size (from the catalogue) vs. how many were picked (the count) */}
         <Text style={styles.meta}>
-          {product.quantity} · ₹{product.price.toFixed(2)} each
+          {product.quantity} · {formatAmount(product.price)} each
         </Text>
 
         <View style={styles.bottomLine}>
@@ -64,9 +65,9 @@ export default function CartRow({ item, onIncrement, onDecrement, onRemove }: Ca
           />
           <Text
             style={styles.lineTotal}
-            accessibilityLabel={`Line total for ${product.name}: ₹${lineTotal.toFixed(2)}`}
+            accessibilityLabel={`Line total for ${product.name}: ${formatAmount(lineTotal)}`}
           >
-            ₹{lineTotal.toFixed(2)}
+            {formatAmount(lineTotal)}
           </Text>
         </View>
       </View>

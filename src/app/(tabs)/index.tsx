@@ -20,6 +20,7 @@ import WiggleBow from '@/components/cute/WiggleBow';
 import { Bow, WEB_TAB_BAR_SPACE } from '@/constants/bowtiful';
 import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
+
 import { supabase } from '../../../utils/supabase';
 
 const CONFIG_ERROR = 'Supabase is not configured. Add your project URL and publishable key to .env.';
@@ -86,7 +87,11 @@ export default function HomeScreen() {
             <Text style={styles.tagline}>Cute essentials for your next class</Text>
           </View>
 
-          <View style={styles.profileIcon}>
+          {/* not a button yet, so screen readers skip it */}
+          <View
+            style={styles.profileIcon}
+            aria-hidden // RN maps this to the iOS/Android props and to aria-hidden on web
+          >
             <Text style={styles.profileEmoji}>🌸</Text>
           </View>
         </View>

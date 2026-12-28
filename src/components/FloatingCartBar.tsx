@@ -6,6 +6,7 @@ import PopIn from '@/components/cute/PopIn';
 import SquishyPressable from '@/components/cute/SquishyPressable';
 import { Bow } from '@/constants/bowtiful';
 import { useCart } from '@/context/CartContext';
+import { formatAmount } from '@/utils/formatPrice';
 
 // Space the bar takes up, so lists can pad their bottom and the last row isn't hidden.
 export const CART_BAR_SPACE = 96;
@@ -33,14 +34,14 @@ export default function FloatingCartBar({ bottomOffset = 0 }: FloatingCartBarPro
           squish={0.96}
           onPress={() => router.push('/cart')}
           accessibilityRole="button"
-          accessibilityLabel={`${itemsLabel} in bag, total ₹${totalAmount.toFixed(2)}. View cart`}
+          accessibilityLabel={`${itemsLabel} in bag, total ${formatAmount(totalAmount)}. View cart`}
         >
           <View style={styles.bagIcon}>
             <Text style={styles.bagEmoji}>🛍️</Text>
           </View>
           <View style={styles.summary}>
             <Text style={styles.items}>{itemsLabel}</Text>
-            <Text style={styles.amount}>₹{totalAmount.toFixed(2)}</Text>
+            <Text style={styles.amount}>{formatAmount(totalAmount)}</Text>
           </View>
           <Text style={styles.viewCart}>View Cart ›</Text>
         </SquishyPressable>

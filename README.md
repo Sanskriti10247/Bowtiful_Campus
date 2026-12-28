@@ -138,7 +138,7 @@ src/
     FloatingCartBar.tsx   bag summary bar → /cart
     CartRow.tsx           one row on the cart screen
     QuantityStepper.tsx   shared − n + control
-    ProductCard.tsx       reusable product card
+    ProductCard.tsx       reusable product card (ADD / stepper)
     app-tabs.tsx / app-tabs.web.tsx
     cute/                 animations (core Animated API)
   constants/bowtiful.ts   colour palette
@@ -149,7 +149,9 @@ src/
     cart.ts               CartItem type
     category.ts           Category type
     product.ts            Product type
-  utils/showAlert.ts      showAlert + confirmAction (phone Alert / web dialogs)
+  utils/
+    showAlert.ts          showAlert + confirmAction (phone Alert / web dialogs)
+    formatPrice.ts        ₹ formatting (shelf price vs bag amounts)
 ```
 
 ## TypeScript models
@@ -191,18 +193,60 @@ Full results: `docs/evidence/a10-live-catalogue.md`.
 
 ## Cart (in memory)
 
-- `src/context/CartContext.tsx` provides one shared bag to the whole app. `CartProvider` wraps the root Stack once in `src/app/_layout.tsx`, so moving between screens never resets it.
-- State: `cartItems: CartItem[]`, where `CartItem = { product, count }`. `count` is how many the shopper picked; `product.quantity` is the pack size ("500 ml"). They're different things.
-- `addToCart(product)` uses a functional `setCartItems(prev => …)`: `find` checks for an existing row, then `map` returns a new array with that row's count + 1, or a new row is appended. Old state is never mutated.
-- `getProductCount(id)` reads the count for one product. Rows are matched by product **ID**, never by name.
-- `useCart()` throws a clear error if used outside the provider.
-- `decrementQuantity(id)` lowers a row's count by 1 and **removes** the row when it reaches 0 (`map` then `filter`). An unknown ID returns the bag unchanged.
-- The update logic is in `src/context/cartUpdates.ts` as pure functions (bag in → new bag out). The provider calls them inside `setCartItems(prev => …)`, so rapid taps never lose a count. Run `npm run test:cart` to check them.
-- **ProductCard** reads its count from the context (no local count state): ADD when the count is 0, otherwise a **− n +** stepper with labels like "Remove one Blossom Notebook".
-- `totalItems` (sum of counts) and `totalAmount` (sum of price × count) are **derived** from `cartItems` on every render with `reduce` (see `getTotals`). They are never stored in their own state, so they can't fall out of step with the bag.
-- **FloatingCartBar** (Home and category screens) shows "N items · ₹X.XX" with `toFixed(2)`, is hidden when the bag is empty, and opens `/cart`. Screens add bottom padding (`CART_BAR_SPACE`) while it shows, and on web it sits above the tab pill, so it never covers the last item or the tabs.
-- `removeFromCart(id)` drops one product's row (`filter`); `clearCart()` empties the bag. Both live in the provider, so rows don't hold their own removal logic.
-- **Cart screen** (`/cart`): a FlatList keyed by product ID. Each `CartRow` shows image, name, pack size, unit price, a − n + stepper (the same `QuantityStepper` as the product cards), line total and a ✕ remove button. The footer shows the item count and total. **Clear bag** asks first (`Alert` buttons on phones, `window.confirm` on web). When the bag is empty, the screen shows a friendly message and a **Start Shopping** button instead of stale totals.
+### State shape
+
+```ts
+// src/types/cart.ts
+type CartItem = {
+  product: Product; // the catalogue row, including product.quantity = pack size ("Pack of 6")
+  count: number;    // how many the shopper picked (1, 2, 3…)
+};
+
+// the only cart state in the app: CartProvider's useState<CartItem[]>
+cartItems: CartItem[]; // one row per product ID, count ≥ 1
+```
+
+**Pack size is not the count.** `product.quantity` comes from the database and describes one unit ("Pack of 6", "500 ml"). `count` is how many of those units are in the bag. Two "Pack of 6" pen sets are `count: 2`: two items, one row.
+
+### Action contracts (`useCart()`)
+
+| Action | Contract |
+| --- | --- |
+| `addToCart(product)` | Product already in the bag → its count + 1. Otherwise a new row with count 1 is appended. |
+| `decrementQuantity(id)` | Count − 1; a row that reaches 0 is removed. Unknown ID → no change. |
+| `removeFromCart(id)` | Removes that product's whole row; other rows are untouched. |
+| `clearCart()` | Empties the bag. The cart screen asks for confirmation first. |
+| `getProductCount(id)` | Count for one product, 0 if it isn't in the bag. |
+
+- Every update runs as `setCartItems(prev => …)` using the pure functions in `src/context/cartUpdates.ts`. They always return a new array and never mutate `prev`, so rapid taps never lose a count (10 fast taps = +10). Checked by `npm run test:cart`.
+- Rows are matched by **product ID**, never by name.
+- `CartProvider` wraps the root Stack once (`src/app/_layout.tsx`), so every screen reads the same bag and navigation never resets it. `useCart()` outside the provider throws a clear error.
+
+### Derived totals
+
+```ts
+totalItems  = cartItems.reduce((sum, item) => sum + item.count, 0);
+totalAmount = cartItems.reduce((sum, item) => sum + item.product.price * item.count, 0);
+```
+
+They are worked out on every render and never kept in their own state. A second `useState` for totals would have to be updated by hand in every action, and missing one would make the bar and the cart disagree.
+
+### One product ID through the app
+
+`ProductCard` reads `getProductCount(id)` and shows ADD or the − n + stepper → the tap calls `addToCart` / `decrementQuantity` in the provider → `cartItems` changes → `FloatingCartBar` (Home and category screens) and the cart screen re-render from the same `cartItems` and totals. No screen keeps its own copy of any count.
+
+### Screens
+
+- **FloatingCartBar**: "N items · ₹X.XX", hidden when the bag is empty, opens `/cart`. Screens add bottom padding while it shows, and on web it sits above the tab pill.
+- **Cart screen** (`/cart`): a FlatList keyed by product ID. Each `CartRow` shows image, name, pack size, unit price, stepper, line total and a ✕ remove button. The footer shows item count and total. **Clear bag** asks first. An empty bag shows **Start Shopping** instead of stale totals.
+
+### Why the bag empties after a restart
+
+The bag only lives in React state in memory. A full reload or cold restart starts a new `CartProvider` with `[]`. That's expected at this stage: nothing is saved to the phone or the database, and cart actions never write to Supabase (database fingerprint unchanged in A15).
+
+### Shopping-flow tests
+
+Regression matrix (20 checks, all passing) and the bug fix are in `docs/evidence/a15-hardening.md`. Per-milestone evidence is in `docs/evidence/a11-…` to `a14-…`.
 
 ## Known limitations
 

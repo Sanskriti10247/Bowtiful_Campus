@@ -8,6 +8,7 @@ import SquishyPressable from '@/components/cute/SquishyPressable';
 import { Bow, EMOJI_CDN } from '@/constants/bowtiful';
 import { useCart } from '@/context/CartContext';
 import { confirmAction } from '@/utils/showAlert';
+import { formatAmount } from '@/utils/formatPrice';
 
 export default function CartScreen() {
   const router = useRouter();
@@ -104,9 +105,9 @@ export default function CartScreen() {
           </Text>
           <Text
             style={styles.footerTotal}
-            accessibilityLabel={`Bag total ₹${totalAmount.toFixed(2)} for ${totalItems} items`}
+            accessibilityLabel={`Bag total ${formatAmount(totalAmount)} for ${totalItems} items`}
           >
-            ₹{totalAmount.toFixed(2)}
+            {formatAmount(totalAmount)}
           </Text>
         </View>
         <SquishyPressable
