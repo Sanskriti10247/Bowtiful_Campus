@@ -132,15 +132,17 @@ src/
     (tabs)/index.tsx      Home: live categories
     (tabs)/explore.tsx    Explore: live shelves + counts
     category/[id].tsx     live products for one category
+    cart.tsx              cart screen
   components/
     CategoryCard.tsx      reusable category tile
+    FloatingCartBar.tsx   bag summary bar → /cart
     ProductCard.tsx       reusable product card
     app-tabs.tsx / app-tabs.web.tsx
     cute/                 animations (core Animated API)
   constants/bowtiful.ts   colour palette
   context/
     CartContext.tsx       shared in-memory bag (provider + useCart)
-    cartUpdates.ts        pure add/decrement functions
+    cartUpdates.ts        pure add/decrement/totals functions
   types/
     cart.ts               CartItem type
     category.ts           Category type
@@ -195,6 +197,8 @@ Full results: `docs/evidence/a10-live-catalogue.md`.
 - `decrementQuantity(id)` lowers a row's count by 1 and **removes** the row when it reaches 0 (`map` then `filter`). An unknown ID returns the bag unchanged.
 - The update logic is in `src/context/cartUpdates.ts` as pure functions (bag in → new bag out). The provider calls them inside `setCartItems(prev => …)`, so rapid taps never lose a count. Run `npm run test:cart` to check them.
 - **ProductCard** reads its count from the context (no local count state): ADD when the count is 0, otherwise a **− n +** stepper with labels like "Remove one Blossom Notebook".
+- `totalItems` (sum of counts) and `totalAmount` (sum of price × count) are **derived** from `cartItems` on every render with `reduce` (see `getTotals`). They are never stored in their own state, so they can't fall out of step with the bag.
+- **FloatingCartBar** (on category screens) shows "N items · ₹X.XX" with `toFixed(2)`, is hidden when the bag is empty, and opens `/cart`. Lists get extra bottom padding (`CART_BAR_SPACE`) so the bar never covers the last row.
 
 ## Known limitations
 

@@ -3,10 +3,10 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import FloatingCartBar, { CART_BAR_SPACE } from '@/components/FloatingCartBar';
 import ProductCard from '@/components/ProductCard';
 import PopIn from '@/components/cute/PopIn';
 import { Bow, EMOJI_CDN } from '@/constants/bowtiful';
-import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import type { Product } from '@/types/product';
 import { supabase } from '../../../utils/supabase';
@@ -32,10 +32,6 @@ export default function CategoryScreen() {
   const isValidId = /^\d+$/.test(id ?? '');
 
   const [result, setResult] = useState<LoadResult | null>(null);
-  const { cartItems } = useCart();
-
-  // TEMPORARY (A11): visible bag count for testing until the floating cart bar exists.
-  const bagUnits = cartItems.reduce((sum, item) => sum + item.count, 0);
 
   useEffect(() => {
     if (!supabase || !isValidId) return;
@@ -174,7 +170,8 @@ export default function CategoryScreen() {
         keyExtractor={(item) => item.key}
         numColumns={2}
         columnWrapperStyle={styles.row}
-        contentContainerStyle={styles.listContent}
+        // extra bottom space so the floating cart bar never covers the last row
+        contentContainerStyle={[styles.listContent, { paddingBottom: CART_BAR_SPACE }]}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <PopIn style={[styles.header, { backgroundColor: category.color }]}>
@@ -188,10 +185,6 @@ export default function CategoryScreen() {
               {/* count real products only, never the padding cell */}
               <Text style={styles.count}>
                 {categoryProducts.length} cute {categoryProducts.length === 1 ? 'find' : 'finds'} 🎀
-              </Text>
-              <Text style={styles.bagTest} accessibilityLabel={`Bag has ${bagUnits} items in ${cartItems.length} rows`}>
-                🛍️ Bag: {bagUnits} {bagUnits === 1 ? 'item' : 'items'} · {cartItems.length}{' '}
-                {cartItems.length === 1 ? 'row' : 'rows'}
               </Text>
             </View>
           </PopIn>
@@ -215,6 +208,8 @@ export default function CategoryScreen() {
           </View>
         }
       />
+
+      <FloatingCartBar />
     </SafeAreaView>
   );
 }
@@ -258,13 +253,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: Bow.inkSoft,
-  },
-
-  bagTest: {
-    marginTop: 4,
-    fontSize: 13,
-    fontWeight: '700',
-    color: Bow.red,
   },
 
   // GRID
