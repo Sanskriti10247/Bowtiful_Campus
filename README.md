@@ -125,7 +125,7 @@ scripts/
   cart-dev-test.mjs       npm run test:cart
   auth-validation-dev-test.mjs  npm run test:auth-form
 utils/
-  supabase.ts             Supabase client (null if .env is missing)
+  supabase.ts             Supabase client (null if .env is missing; session saved via AsyncStorage on phones)
 src/
   app/
     _layout.tsx           root Stack
@@ -267,14 +267,18 @@ Regression matrix (20 checks, all passing) and the bug fix are in `docs/evidence
 - Only a response with a real **session** opens `/profile` (`router.replace`). If signup returns a user but no session (email confirmation on), the app says to confirm the email and grants no access.
 - **Profile** (`/profile`, opened from the 🌸 icon): `getSession()` first; no session → `router.replace('/signup')`. With a session, `getUser()` asks the server for the confirmed user, and the screen shows name (`user_metadata.full_name`, display only), email, initials and joined date, with safe fallbacks. Offline shows Retry; a rejected session shows Sign in; nothing private shows while checking or after a failure.
 - Route guards are for the user's experience. Data protection is the database grants and RLS (see Security model).
+- **Session persistence**: the Supabase client uses `persistSession` and `autoRefreshToken`. On phones it stores its own session in AsyncStorage; on web it uses browser storage. The root layout pauses/resumes token refresh with `AppState` on phones. The app never stores tokens, passwords or a "logged in" flag itself; it always asks the SDK and `getUser()`.
+- **Sign out** (profile): `signOut({ scope: 'local' })`, button disabled while it runs, then a check that the session is really gone. Only then is the bag cleared and the app moves to `/signup`. On failure it shows an error and changes nothing. The profile re-checks on every focus, so Back or a deep link can't show an old profile.
+- **Session persistence ≠ cart persistence.** The *session* survives a restart (saved by the SDK). The *bag* does not (in memory only), and it's cleared on sign-out so the next person on the phone doesn't see it.
+- This classroom setup (AsyncStorage) is **not a complete production security solution**: AsyncStorage isn't encrypted, and there's no device-level protection or server-side session management beyond Supabase's defaults.
 - Dev project: email confirmation is **off** so signups get a session straight away (classroom only; never on production).
-- Evidence: `docs/evidence/a16-account-form.md`, `a17-supabase-auth.md`, `a18-protected-profile.md`.
+- Evidence: `docs/evidence/a16-account-form.md`, `a17-supabase-auth.md`, `a18-protected-profile.md`, `a19-session-and-logout.md`.
 
 ## Known limitations
 
 - Product pictures are 3D emoji PNGs from a public CDN (Fluent Emoji, MIT). If that host is down or the phone is offline, cards show a 🎀 fallback instead.
 - When the network is down, supabase-js retries a failed read a few times before giving up, so the error screen appears after roughly 9 seconds (4 attempts were observed).
-- The cart lives in memory only, so a full reload or app restart empties it. There's no login or saved data yet.
+- The cart lives in memory only, so a full reload or app restart empties it (the sign-in session, by contrast, is saved).
 
 ## Notes
 

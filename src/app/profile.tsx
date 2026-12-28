@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Stack, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import PopIn from '@/components/cute/PopIn';
 import SquishyPressable from '@/components/cute/SquishyPressable';
 import { Bow } from '@/constants/bowtiful';
+import { useCart } from '@/context/CartContext';
 import { isNetworkAuthError } from '@/utils/authMessages';
 import { toProfileDisplay, type ProfileDisplay } from '@/utils/profileDisplay';
 import { supabase } from '../../utils/supabase';
@@ -22,52 +23,92 @@ export default function ProfileScreen() {
   const [state, setState] = useState<ProfileState>(
     supabase ? { status: 'loading' } : { status: 'config' },
   );
-  // Bumping this re-runs the check (Retry button).
-  const [attempt, setAttempt] = useState(0);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
+  const { clearCart } = useCart();
 
-  useEffect(() => {
+  // Each check gets a number; only the newest check on a focused screen may update the state,
+  // so a late reply can't change a screen that was left or re-checked meanwhile.
+  const latestCheck = useRef(0);
+  const focused = useRef(false);
+
+  const runCheck = useCallback(async () => {
     const client = supabase;
     if (!client) return;
-    let active = true; // false after cleanup, so a late reply can't update a closed screen
+    const id = ++latestCheck.current;
+    const stillWanted = () => focused.current && latestCheck.current === id;
 
-    const check = async () => {
-      try {
-        // 1. Is there a session on this device at all?
-        const { data: sessionData, error: sessionError } = await client.auth.getSession();
-        if (!active) return;
-        if (sessionError) {
-          setState({ status: isNetworkAuthError(sessionError) ? 'offline' : 'expired' });
-          return;
-        }
-        if (!sessionData.session) {
-          // Guest: go to the form instead of showing an empty profile.
-          router.replace('/signup');
-          return;
-        }
-
-        // 2. Ask the server who this session really belongs to.
-        const { data: userData, error: userError } = await client.auth.getUser();
-        if (!active) return;
-        if (userError || !userData.user) {
-          setState({ status: userError && isNetworkAuthError(userError) ? 'offline' : 'expired' });
-          return;
-        }
-
-        setState({ status: 'ready', profile: toProfileDisplay(userData.user) });
-      } catch {
-        if (active) setState({ status: 'offline' });
+    try {
+      // 1. Is there a session on this device at all?
+      const { data: sessionData, error: sessionError } = await client.auth.getSession();
+      if (!stillWanted()) return;
+      if (sessionError) {
+        setState({ status: isNetworkAuthError(sessionError) ? 'offline' : 'expired' });
+        return;
       }
-    };
+      if (!sessionData.session) {
+        // Guest: go to the form instead of showing an empty profile.
+        router.replace('/signup');
+        return;
+      }
 
-    check();
-    return () => {
-      active = false;
-    };
-  }, [attempt, router]);
+      // 2. Ask the server who this session really belongs to.
+      const { data: userData, error: userError } = await client.auth.getUser();
+      if (!stillWanted()) return;
+      if (userError || !userData.user) {
+        setState({ status: userError && isNetworkAuthError(userError) ? 'offline' : 'expired' });
+        return;
+      }
+
+      setState({ status: 'ready', profile: toProfileDisplay(userData.user) });
+    } catch {
+      if (stillWanted()) setState({ status: 'offline' });
+    }
+  }, [router]);
+
+  // Runs every time this screen comes into focus: first open, Back, or a deep link.
+  // A session that ended elsewhere is noticed before anything private is shown again.
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      runCheck();
+      return () => {
+        focused.current = false;
+        latestCheck.current += 1; // cancel any check still running
+        // Forget the details, so returning starts from "Checking…" again.
+        setState(supabase ? { status: 'loading' } : { status: 'config' });
+      };
+    }, [runCheck]),
+  );
+
+  const signOut = async () => {
+    const client = supabase;
+    if (!client || signingOut) return;
+    setSigningOut(true);
+    setSignOutError('');
+    try {
+      // 'local' signs out this device only. The SDK deletes the saved session first,
+      // then asks the server to revoke it (that request may fail offline; this device is still signed out).
+      await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
+      // Only claim success if the session is really gone from this device.
+      const { data } = await client.auth.getSession();
+      if (data.session) {
+        setSignOutError('Couldn’t sign you out. Please try again.');
+        return;
+      }
+      clearCart(); // the next person on this phone shouldn't see the previous bag
+      setState({ status: 'loading' });
+      router.replace('/signup');
+    } catch {
+      setSignOutError('Couldn’t sign you out. Please try again.');
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   const retry = () => {
     setState({ status: 'loading' }); // old details are never kept on screen
-    setAttempt((n) => n + 1);
+    runCheck();
   };
 
   const goHome = () => router.dismissTo('/');
@@ -150,6 +191,31 @@ export default function ProfileScreen() {
         </PopIn>
 
         <ActionButton label="Back to the shop" onPress={goHome} />
+
+        {!!signOutError && (
+          <Text
+            style={styles.signOutError}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
+            {signOutError}
+          </Text>
+        )}
+        <SquishyPressable
+          style={[styles.button, styles.buttonSecondary, signingOut && styles.buttonBusy]}
+          onPress={signOut}
+          disabled={signingOut}
+          accessibilityRole="button"
+          accessibilityLabel="Sign out"
+          accessibilityState={{ disabled: signingOut, busy: signingOut }}
+        >
+          {signingOut ? (
+            <ActivityIndicator color={Bow.red} />
+          ) : (
+            <Text style={[styles.buttonText, styles.buttonTextSecondary]}>Sign out</Text>
+          )}
+        </SquishyPressable>
+        <Text style={styles.hint}>Signing out also empties your bag on this device.</Text>
       </View>
     </SafeAreaView>
   );
@@ -285,6 +351,16 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: Bow.pink,
     marginTop: 10,
+  },
+  buttonBusy: {
+    opacity: 0.7,
+  },
+  signOutError: {
+    marginTop: 14,
+    fontSize: 14,
+    fontWeight: '700',
+    color: Bow.red,
+    textAlign: 'center',
   },
   buttonText: {
     color: '#FFFFFF',
